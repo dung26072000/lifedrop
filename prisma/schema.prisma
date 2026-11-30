@@ -1,0 +1,205 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum StaffRole {
+  ADMIN
+  STAFF
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum BloodGroup {
+  A
+  B
+  AB
+  O
+}
+
+enum RhFactor {
+  POSITIVE
+  NEGATIVE
+}
+
+enum ScreeningResult {
+  PENDING
+  NEGATIVE
+  POSITIVE
+}
+
+enum LabGroup {
+  PRE_DONATION
+  HEMATOLOGY
+  SCREENING
+}
+
+enum LabResultType {
+  NUMERIC
+  QUALITATIVE
+  BOTH
+}
+
+enum DonationStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model StaffUser {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         StaffRole @default(STAFF)
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  createdDonors      Donor[]    @relation("DonorCreatedBy")
+  createdDonations   Donation[] @relation("DonationCreatedBy")
+  publishedDonations Donation[] @relation("DonationPublishedBy")
+  updatedDonations   Donation[] @relation("DonationUpdatedBy")
+}
+
+model Donor {
+  id             String      @id @default(cuid())
+  fullName       String
+  cccd           String      @unique
+  dob            DateTime    @db.Date
+  gender         Gender
+  bloodGroup     BloodGroup?
+  rh             RhFactor?
+  phone          String
+  email          String?
+  address        String?
+  occupation     String?
+  workplace      String?
+  medicalHistory String?
+  passwordHash   String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  createdByStaffId String?
+  createdByStaff   StaffUser? @relation("DonorCreatedBy", fields: [createdByStaffId], references: [id])
+
+  donations   Donation[]
+  resetTokens PasswordResetToken[]
+
+  @@index([phone])
+  @@index([fullName])
+}
+
+model DonationType {
+  id           String     @id @default(cuid())
+  name         String     @unique
+  intervalDays Int
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  donations    Donation[]
+}
+
+model Donation {
+  id             String       @id @default(cuid())
+  donorId        String
+  donor          Donor        @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  donationTypeId String
+  donationType   DonationType @relation(fields: [donationTypeId], references: [id])
+
+  // Thông tin hiến
+  donatedAt DateTime @db.Date
+  location  String?
+  volumeMl  Int?
+
+  // Khám lâm sàng
+  weightKg      Float?
+  bpSystolic    Int?
+  bpDiastolic   Int?
+  pulse         Int?
+  temperature   Float?
+  generalHealth String?
+
+  // Nhóm máu xác nhận (bước Xét nghiệm, nhóm Trước hiến)
+  confirmedBloodGroup BloodGroup?
+  confirmedRh         RhFactor?
+
+  labResults DonationLabResult[]
+
+  // Bước nhập đã hoàn thành gần nhất (2 = thông tin hiến … 5 = kết luận)
+  currentStep Int @default(2)
+
+  // Kết luận
+  eligible   Boolean?
+  conclusion String?
+  doctorNote String?
+
+  nextEligibleDate DateTime @db.Date
+
+  status        DonationStatus @default(DRAFT)
+  publishedAt   DateTime?
+  publishedById String?
+  publishedBy   StaffUser?     @relation("DonationPublishedBy", fields: [publishedById], references: [id])
+
+  createdById String?
+  createdBy   StaffUser? @relation("DonationCreatedBy", fields: [createdById], references: [id])
+  updatedById String?
+  updatedBy   StaffUser? @relation("DonationUpdatedBy", fields: [updatedById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([donorId, donatedAt])
+  @@index([status])
+  @@index([nextEligibleDate])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  donorId   String
+  donor     Donor     @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+model LabTest {
+  id            String        @id @default(cuid())
+  code          String        @unique
+  name          String
+  group         LabGroup
+  resultType    LabResultType
+  unit          String?
+  refLow        Float?
+  refHigh       Float?
+  refLowFemale  Float?
+  refHighFemale Float?
+  sortOrder     Int           @default(0)
+  active        Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  results DonationLabResult[]
+}
+
+model DonationLabResult {
+  id           String           @id @default(cuid())
+  donationId   String
+  donation     Donation         @relation(fields: [donationId], references: [id], onDelete: Cascade)
+  labTestId    String
+  labTest      LabTest          @relation(fields: [labTestId], references: [id])
+  numericValue Float?
+  qualitative  ScreeningResult?
+  note         String?
+  updatedAt    DateTime         @updatedAt
+
+  @@unique([donationId, labTestId])
+}

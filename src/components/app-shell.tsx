@@ -1,0 +1,48 @@
+import { LogOut } from "lucide-react";
+import { Logo } from "@/components/auth-shell";
+import { Button } from "@/components/ui";
+import { NavLinks, type NavItem } from "@/components/nav-links";
+
+export function AppShell({
+  home,
+  nav,
+  userName,
+  userMeta,
+  logoutAction,
+  children,
+}: {
+  home: string;
+  nav: NavItem[];
+  userName: string;
+  userMeta?: string;
+  logoutAction: () => Promise<void>;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-20 border-b bg-card/90 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
+          <Logo href={home} />
+          <NavLinks items={nav} />
+          <div className="ml-auto flex items-center gap-3">
+            <div className="hidden text-right leading-tight sm:block">
+              <p className="text-sm font-medium">{userName}</p>
+              {userMeta && <p className="text-xs text-muted-foreground">{userMeta}</p>}
+            </div>
+            <form action={logoutAction}>
+              <Button variant="ghost" size="icon" title="Đăng xuất" aria-label="Đăng xuất">
+                <LogOut />
+              </Button>
+            </form>
+          </div>
+        </div>
+        <div className="border-t md:hidden">
+          <div className="mx-auto max-w-6xl overflow-x-auto px-2">
+            <NavLinks items={nav} mobile />
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+    </div>
+  );
+}

@@ -1,0 +1,14 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lifedrop
+      POSTGRES_PASSWORD: lifedrop
+      POSTGRES_DB: lifedrop
+    ports:
+      - "127.0.0.1:5440:5432"
+    volumes:
+      - lifedrop-db:/var/lib/postgresql/data
+volumes:
+  lifedrop-db:
