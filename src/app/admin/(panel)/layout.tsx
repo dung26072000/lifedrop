@@ -11,10 +11,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/donors", label: "Người hiến" },
     { href: "/admin/donations", label: "Lượt hiến" },
     { href: "/admin/due", label: "Đến hạn hiến lại" },
+    { href: "/admin/rare-blood", label: "Nhóm máu hiếm" },
     ...(staff.role === "ADMIN"
       ? [
+          { href: "/admin/reports", label: "Báo cáo" },
           { href: "/admin/lab-tests", label: "Xét nghiệm" },
           { href: "/admin/donation-types", label: "Loại hiến" },
+          { href: "/admin/doctors", label: "Bác sĩ" },
           { href: "/admin/staff", label: "Tài khoản" },
         ]
       : []),

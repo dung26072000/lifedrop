@@ -20,9 +20,14 @@ function toData(d: DonorProfileInput) {
     phone: d.phone.replace(/^\+84/, "0"),
     email: d.email ?? null,
     address: d.address ?? null,
+    contactAddress: d.contactAddress ?? null,
+    landline: d.landline ?? null,
+    certificateNo: d.certificateNo ?? null,
     occupation: d.occupation ?? null,
     workplace: d.workplace ?? null,
     medicalHistory: d.medicalHistory ?? null,
+    rareBlood: d.rareBlood,
+    rareBloodNote: d.rareBlood ? (d.rareBloodNote ?? null) : null,
   };
 }
 

@@ -38,3 +38,9 @@ export function daysUntil(date: Date): number {
 export function ageFromDob(dob: Date): number {
   return differenceInYears(todayUtc(), dob);
 }
+
+/** Giá trị cho <input type="datetime-local"> theo giờ máy chủ. */
+export function toDateTimeInput(date: Date | null | undefined): string {
+  if (!date) return "";
+  return format(date, "yyyy-MM-dd'T'HH:mm");
+}

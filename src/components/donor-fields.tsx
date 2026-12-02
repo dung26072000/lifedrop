@@ -76,6 +76,26 @@ export function DonorFields({
               <option value="NEGATIVE">Rh− (âm)</option>
             </Select>
           </Field>
+          <div className="grid gap-3 rounded-lg border border-dashed p-3 sm:col-span-2 has-[:checked]:border-primary/50 has-[:checked]:bg-primary/5">
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+              <input
+                type="checkbox"
+                id="rareBlood"
+                name="rareBlood"
+                defaultChecked={v("rareBlood") === "on"}
+                className="size-4 accent-[var(--primary)]"
+              />
+              Nhóm máu hiếm / đặc biệt
+            </label>
+            <Field
+              label="Ghi rõ loại hiếm"
+              htmlFor="rareBloodNote"
+              error={err("rareBloodNote")}
+              hint="Ví dụ: Rh−, Bombay, kháng thể bất thường… Chỉ lưu khi đã tích ô ở trên."
+            >
+              <Input id="rareBloodNote" name="rareBloodNote" defaultValue={v("rareBloodNote")} maxLength={200} />
+            </Field>
+          </div>
         </fieldset>
       )}
 
@@ -88,8 +108,20 @@ export function DonorFields({
           <Field label="Email" htmlFor="email" error={err("email")} hint="Dùng để lấy lại mật khẩu">
             <Input id="email" name="email" type="email" defaultValue={v("email")} aria-invalid={inv("email")} />
           </Field>
-          <Field label="Địa chỉ" htmlFor="address" error={err("address")} className="sm:col-span-2">
+          <Field label="Điện thoại bàn" htmlFor="landline" error={err("landline")}>
+            <Input id="landline" name="landline" type="tel" defaultValue={v("landline")} aria-invalid={inv("landline")} />
+          </Field>
+          <Field label="Địa chỉ thường trú" htmlFor="address" error={err("address")} className="sm:col-span-2">
             <Input id="address" name="address" defaultValue={v("address")} />
+          </Field>
+          <Field
+            label="Địa chỉ liên lạc"
+            htmlFor="contactAddress"
+            error={err("contactAddress")}
+            hint="Bỏ trống nếu giống địa chỉ thường trú"
+            className="sm:col-span-2"
+          >
+            <Input id="contactAddress" name="contactAddress" defaultValue={v("contactAddress")} />
           </Field>
         </fieldset>
       )}
@@ -103,6 +135,12 @@ export function DonorFields({
           <Field label="Đơn vị / Trường" htmlFor="workplace" error={err("workplace")}>
             <Input id="workplace" name="workplace" defaultValue={v("workplace")} />
           </Field>
+          {/* Số GCNHMTN do nhân viên nhập: chỉ có ở form có nhóm máu (form của nhân viên). */}
+          {show.blood && (
+            <Field label="Số GCNHMTN" htmlFor="certificateNo" error={err("certificateNo")} hint="Số giấy chứng nhận hiến máu tình nguyện">
+              <Input id="certificateNo" name="certificateNo" defaultValue={v("certificateNo")} maxLength={50} />
+            </Field>
+          )}
           <Field label="Tiền sử bệnh, dị ứng" htmlFor="medicalHistory" error={err("medicalHistory")} className="sm:col-span-2">
             <Textarea id="medicalHistory" name="medicalHistory" defaultValue={v("medicalHistory")} />
           </Field>

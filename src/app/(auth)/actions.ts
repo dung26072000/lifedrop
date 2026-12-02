@@ -79,9 +79,6 @@ export async function register(_: FormState, formData: FormData): Promise<FormSt
         passwordHash,
         email: existing.email ?? rest.email,
         address: existing.address ?? rest.address,
-        occupation: existing.occupation ?? rest.occupation,
-        workplace: existing.workplace ?? rest.workplace,
-        medicalHistory: existing.medicalHistory ?? rest.medicalHistory,
       },
     });
   } else {

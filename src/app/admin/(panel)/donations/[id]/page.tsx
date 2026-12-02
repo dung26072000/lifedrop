@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, Pencil, Send, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Pencil, Printer, Send, Trash2, Undo2 } from "lucide-react";
 import { Alert, Badge, PageHeader, buttonVariants } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/confirm-button";
-import { DonationDetail } from "@/components/donation-view";
+import { DOCTOR_NAMES, DonationDetail } from "@/components/donation-view";
 import { db } from "@/lib/db";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { STATUS_LABEL } from "@/lib/labels";
 import { labSummary, testsForDonation } from "@/lib/labs";
-import { STEPS, resumeStep } from "../../intake/data";
+import { LAST_STEP, STEPS, resumeStep } from "../../intake/data";
 import { canEditDonation } from "@/lib/permissions";
 import { requireStaff } from "@/lib/session";
 import { deleteDonation, publishDonation, unpublishDonation } from "../actions";
@@ -38,6 +38,8 @@ export default async function DonationPage({
       donor: true,
       donationType: true,
       labResults: true,
+      questionnaire: true,
+      ...DOCTOR_NAMES,
       createdBy: { select: { name: true } },
       updatedBy: { select: { name: true } },
       publishedBy: { select: { name: true } },
@@ -46,7 +48,7 @@ export default async function DonationPage({
   if (!d) notFound();
   const catalog = await db.labTest.findMany();
   const summary = labSummary(testsForDonation(catalog, d.labResults), d.labResults, d.donor.gender);
-  const unfinished = d.currentStep < 5;
+  const unfinished = d.currentStep < LAST_STEP;
   const resume = resumeStep(d.currentStep);
   const publishMsg = [
     "Công bố kết quả này cho người hiến?",
@@ -79,6 +81,14 @@ export default async function DonationPage({
                 Nhập tiếp: {STEPS.find((s) => s.key === resume)!.label} <ArrowRight />
               </Link>
             )}
+            <a
+              href={`/admin/print/questionnaire?donationId=${d.id}`}
+              target="_blank"
+              rel="noopener"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <Printer /> In phiếu
+            </a>
             {canEditDonation(staff, d) && (
               <Link href={`/admin/intake/${d.id}/info`} className={buttonVariants({ variant: "outline" })}>
                 <Pencil /> Sửa
@@ -111,7 +121,7 @@ export default async function DonationPage({
       {!isAdmin && d.status === "DRAFT" && (
         <Alert className="mb-6">Kết quả đang chờ quản trị viên duyệt. Người hiến chưa nhìn thấy lượt hiến này.</Alert>
       )}
-      <DonationDetail donation={d} catalog={catalog} gender={d.donor.gender} />
+      <DonationDetail donation={d} catalog={catalog} gender={d.donor.gender} questionnaire={d.questionnaire} />
       <p className="mt-6 text-xs text-muted-foreground">
         Nhập bởi {d.createdBy?.name ?? "—"} lúc {formatDateTime(d.createdAt)}
         {d.updatedBy && ` · Sửa lần cuối bởi ${d.updatedBy.name} lúc ${formatDateTime(d.updatedAt)}`}

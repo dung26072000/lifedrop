@@ -12,6 +12,8 @@ export default async function ProfilePage() {
     phone: donor.phone,
     email: donor.email ?? "",
     address: donor.address ?? "",
+    contactAddress: donor.contactAddress ?? "",
+    landline: donor.landline ?? "",
     occupation: donor.occupation ?? "",
     workplace: donor.workplace ?? "",
     medicalHistory: donor.medicalHistory ?? "",
@@ -34,6 +36,8 @@ export default async function ProfilePage() {
                   ["Ngày sinh", `${formatDate(donor.dob)} (${ageFromDob(donor.dob)} tuổi)`],
                   ["Giới tính", GENDER_LABEL[donor.gender]],
                   ["Nhóm máu", bloodLabel(donor.bloodGroup, donor.rh)],
+                  ...(donor.certificateNo ? [["Số GCNHMTN", donor.certificateNo]] : []),
+                  ...(donor.rareBlood ? [["Nhóm máu hiếm", donor.rareBloodNote || "Có"]] : []),
                 ].map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-4">
                     <dt className="text-muted-foreground">{k}</dt>

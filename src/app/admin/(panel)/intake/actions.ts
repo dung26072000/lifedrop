@@ -8,6 +8,7 @@ import { calcNextEligibleDate, parseDateInput } from "@/lib/dates";
 import { formToObject, safeValues, zodErrors, type FormState } from "@/lib/form";
 import { hasNumber, hasQualitative } from "@/lib/labs";
 import { canEditDonation } from "@/lib/permissions";
+import { parseQuestionnaireForm } from "@/lib/questionnaire";
 import { requireStaff } from "@/lib/session";
 import {
   bloodConfirmSchema,
@@ -18,7 +19,7 @@ import {
   labNumberSchema,
   labQualitativeSchema,
 } from "@/lib/validators";
-import { STEPS, type StepKey } from "./data";
+import { LAST_STEP, STEPS, type StepKey } from "./data";
 
 type Intent = "next" | "exit";
 const intentOf = (fd: FormData): Intent => (fd.get("intent") === "exit" ? "exit" : "next");
@@ -42,6 +43,58 @@ async function loadEditable(id: string) {
   return { staff, donation };
 }
 
+/* ---- Kết quả xét nghiệm (dùng chung cho bước 4 và 5) ---- */
+
+type LabGroupKey = "PRE_DONATION" | "HEMATOLOGY" | "SCREENING";
+
+/**
+ * Đọc các trường num_<id>, qual_<id>, note_<id> của các xét nghiệm thuộc `groups`
+ * và trả về các lệnh lưu. Dòng để trống hoàn toàn thì xoá kết quả (nếu có).
+ * Chỉ đụng tới xét nghiệm của các nhóm được hiện ở bước đó.
+ */
+async function labResultOps(donationId: string, groups: LabGroupKey[], raw: Record<string, string>) {
+  const tests = await db.labTest.findMany({
+    where: {
+      group: { in: groups },
+      OR: [{ active: true }, { results: { some: { donationId } } }],
+    },
+  });
+  const errors: Record<string, string> = {};
+  const ops: Prisma.PrismaPromise<unknown>[] = [];
+  for (const t of tests) {
+    const num = hasNumber(t) ? labNumberSchema.safeParse(raw[`num_${t.id}`]) : null;
+    if (num && !num.success) {
+      errors[`num_${t.id}`] = num.error.issues[0].message;
+      continue;
+    }
+    const qual = hasQualitative(t) ? labQualitativeSchema.safeParse(raw[`qual_${t.id}`]) : null;
+    const row = {
+      numericValue: num?.success ? (num.data ?? null) : null,
+      qualitative: qual?.success ? (qual.data ?? null) : null,
+      note: (raw[`note_${t.id}`] ?? "").trim().slice(0, 500) || null,
+    };
+    const empty = row.numericValue == null && (row.qualitative == null || row.qualitative === "PENDING") && !row.note;
+    ops.push(
+      empty
+        ? db.donationLabResult.deleteMany({ where: { donationId, labTestId: t.id } })
+        : db.donationLabResult.upsert({
+            where: { donationId_labTestId: { donationId, labTestId: t.id } },
+            create: { donationId, labTestId: t.id, ...row },
+            update: row,
+          }),
+    );
+  }
+  return { errors, ops };
+}
+
+/** Bác sĩ chọn trong form: phải có trong danh sách (bác sĩ đã tắt vẫn giữ được nếu lượt đang dùng). */
+async function validDoctorIds(ids: (string | undefined)[]) {
+  const wanted = ids.filter((x): x is string => !!x);
+  if (wanted.length === 0) return new Set<string>();
+  const found = await db.doctor.findMany({ where: { id: { in: wanted } }, select: { id: true } });
+  return new Set(found.map((d) => d.id));
+}
+
 /* ---- Bước 1: tạo nhanh người hiến ---- */
 
 export async function quickCreateDonor(_: FormState, formData: FormData): Promise<FormState> {
@@ -62,9 +115,14 @@ export async function quickCreateDonor(_: FormState, formData: FormData): Promis
         phone: d.phone.replace(/^\+84/, "0"),
         email: d.email ?? null,
         address: d.address ?? null,
+        contactAddress: d.contactAddress ?? null,
+        landline: d.landline ?? null,
+        certificateNo: d.certificateNo ?? null,
         occupation: d.occupation ?? null,
         workplace: d.workplace ?? null,
         medicalHistory: d.medicalHistory ?? null,
+        rareBlood: d.rareBlood,
+        rareBloodNote: d.rareBlood ? (d.rareBloodNote ?? null) : null,
         createdByStaffId: staff.id,
       },
     });
@@ -100,6 +158,7 @@ export async function saveInfo(
     nextEligibleDate: calcNextEligibleDate(donatedAt, type.intervalDays),
     location: parsed.data.location ?? null,
     volumeMl: parsed.data.volumeMl ?? null,
+    payment: parsed.data.payment,
   };
 
   let id: string;
@@ -115,40 +174,115 @@ export async function saveInfo(
       data: { ...data, donorId: donor.id, createdById: staff.id, status: "DRAFT", currentStep: 2 },
     });
     id = created.id;
+    // Người hiến đã điền phiếu online (đang chờ) thì gắn luôn vào lượt hiến mới.
+    const pending = await db.donorQuestionnaire.findFirst({
+      where: { donorId: donor.id, donationId: null },
+      orderBy: { updatedAt: "desc" },
+    });
+    if (pending) await db.donorQuestionnaire.update({ where: { id: pending.id }, data: { donationId: id } });
   }
   finish(id, "info", intentOf(formData));
 }
 
-/* ---- Bước 3: khám lâm sàng ---- */
+/* ---- Bước 3: phiếu đăng ký ---- */
+
+/**
+ * Lưu phiếu đăng ký của lượt hiến. Đã có phiếu gắn với lượt thì sửa phiếu đó;
+ * chưa có thì gắn phiếu online đang chờ (nếu form gửi kèm pendingId), hoặc tạo phiếu giấy (PAPER).
+ */
+export async function saveQuestionnaire(id: string, _: FormState, formData: FormData): Promise<FormState> {
+  const loaded = await loadEditable(id);
+  if ("error" in loaded) return { message: loaded.error };
+  const donor = await db.donor.findUnique({ where: { id: loaded.donation.donorId }, select: { gender: true } });
+  if (!donor) return { message: "Không tìm thấy người hiến" };
+  const raw = formToObject(formData);
+  const parsed = parseQuestionnaireForm(raw, donor.gender);
+  if (!parsed.ok) {
+    return {
+      errors: parsed.errors,
+      values: safeValues(formData),
+      message: "Còn câu hỏi chưa chọn Có hoặc Không.",
+    };
+  }
+  const { answers, details } = parsed.data;
+
+  const linked = await db.donorQuestionnaire.findUnique({ where: { donationId: id } });
+  const pending =
+    !linked && raw.pendingId
+      ? await db.donorQuestionnaire.findFirst({
+          where: { id: raw.pendingId, donorId: loaded.donation.donorId, donationId: null },
+        })
+      : null;
+  const target = linked ?? pending;
+  await db.$transaction([
+    target
+      ? db.donorQuestionnaire.update({ where: { id: target.id }, data: { answers, details, donationId: id } })
+      : db.donorQuestionnaire.create({
+          data: {
+            donorId: loaded.donation.donorId,
+            donationId: id,
+            source: "PAPER",
+            answers,
+            details,
+            createdById: loaded.staff.id,
+          },
+        }),
+    db.donation.update({
+      where: { id },
+      data: { currentStep: Math.max(loaded.donation.currentStep, 3), updatedById: loaded.staff.id },
+    }),
+  ]);
+  finish(id, "questionnaire", intentOf(formData));
+}
+
+/* ---- Bước 4: khám lâm sàng ---- */
 
 export async function saveClinical(id: string, _: FormState, formData: FormData): Promise<FormState> {
   const loaded = await loadEditable(id);
   if ("error" in loaded) return { message: loaded.error };
-  const parsed = clinicalSchema.safeParse(formToObject(formData));
-  if (!parsed.success) return { errors: zodErrors(parsed.error), values: safeValues(formData) };
+  const raw = formToObject(formData);
+  const parsed = clinicalSchema.safeParse(raw);
+  const labs = await labResultOps(id, ["PRE_DONATION"], raw);
+  if (!parsed.success || Object.keys(labs.errors).length) {
+    return {
+      errors: { ...(parsed.success ? {} : zodErrors(parsed.error)), ...labs.errors },
+      values: safeValues(formData),
+      message: "Có ô chưa hợp lệ, vui lòng kiểm tra lại.",
+    };
+  }
   const d = parsed.data;
-  await db.donation.update({
-    where: { id },
-    data: {
-      weightKg: d.weightKg ?? null,
-      bpSystolic: d.bpSystolic ?? null,
-      bpDiastolic: d.bpDiastolic ?? null,
-      pulse: d.pulse ?? null,
-      temperature: d.temperature ?? null,
-      generalHealth: d.generalHealth ?? null,
-      currentStep: Math.max(loaded.donation.currentStep, 3),
-      updatedById: loaded.staff.id,
-    },
-  });
+  const doctors = await validDoctorIds([d.examinerId, d.collectorId]);
+  const proceed = d.assessment === "PROCEED";
+  await db.$transaction([
+    ...labs.ops,
+    db.donation.update({
+      where: { id },
+      data: {
+        weightKg: d.weightKg ?? null,
+        bpSystolic: d.bpSystolic ?? null,
+        bpDiastolic: d.bpDiastolic ?? null,
+        pulse: d.pulse ?? null,
+        temperature: d.temperature ?? null,
+        generalHealth: d.generalHealth ?? null,
+        assessment: d.assessment ?? null,
+        plannedVolumeMl: proceed ? (d.plannedVolumeMl ?? null) : null,
+        deferReason: d.assessment === "DEFER" ? (d.deferReason ?? null) : null,
+        examinerId: d.examinerId && doctors.has(d.examinerId) ? d.examinerId : null,
+        collectedAt: d.collectedAt ? new Date(d.collectedAt) : null,
+        collectedVolumeMl: d.collectedVolumeMl ?? null,
+        collectionNote: d.collectionNote ?? null,
+        collectorId: d.collectorId && doctors.has(d.collectorId) ? d.collectorId : null,
+        currentStep: Math.max(loaded.donation.currentStep, 4),
+        updatedById: loaded.staff.id,
+      },
+    }),
+  ]);
   finish(id, "clinical", intentOf(formData));
 }
 
-/* ---- Bước 4: xét nghiệm ---- */
+/* ---- Bước 5: xét nghiệm ---- */
 
-/**
- * Form gửi lên các trường theo từng xét nghiệm: num_<testId>, qual_<testId>, note_<testId>.
- * Dòng để trống hoàn toàn thì xoá kết quả (nếu có).
- */
+/** Nhóm máu xác nhận + xét nghiệm Huyết học và Sàng lọc (nhóm Trước hiến nhập ở bước 4). */
 export async function saveLabs(id: string, _: FormState, formData: FormData): Promise<FormState> {
   const loaded = await loadEditable(id);
   if ("error" in loaded) return { message: loaded.error };
@@ -157,49 +291,19 @@ export async function saveLabs(id: string, _: FormState, formData: FormData): Pr
   const blood = bloodConfirmSchema.safeParse(raw);
   if (!blood.success) return { errors: zodErrors(blood.error), values: safeValues(formData) };
 
-  const tests = await db.labTest.findMany({
-    where: { OR: [{ active: true }, { results: { some: { donationId: id } } }] },
-  });
-  const errors: Record<string, string> = {};
-  const rows: { labTestId: string; numericValue: number | null; qualitative: "PENDING" | "NEGATIVE" | "POSITIVE" | null; note: string | null }[] = [];
-  for (const t of tests) {
-    const num = hasNumber(t) ? labNumberSchema.safeParse(raw[`num_${t.id}`]) : null;
-    if (num && !num.success) {
-      errors[`num_${t.id}`] = num.error.issues[0].message;
-      continue;
-    }
-    const qual = hasQualitative(t) ? labQualitativeSchema.safeParse(raw[`qual_${t.id}`]) : null;
-    const note = (raw[`note_${t.id}`] ?? "").trim().slice(0, 500) || null;
-    rows.push({
-      labTestId: t.id,
-      numericValue: num?.success ? (num.data ?? null) : null,
-      qualitative: qual?.success ? (qual.data ?? null) : null,
-      note,
-    });
+  const labs = await labResultOps(id, ["HEMATOLOGY", "SCREENING"], raw);
+  if (Object.keys(labs.errors).length) {
+    return { errors: labs.errors, values: safeValues(formData), message: "Có chỉ số không hợp lệ, vui lòng kiểm tra lại." };
   }
-  if (Object.keys(errors).length) {
-    return { errors, values: safeValues(formData), message: "Có chỉ số không hợp lệ, vui lòng kiểm tra lại." };
-  }
-
-  const empty = (r: (typeof rows)[number]) =>
-    r.numericValue == null && (r.qualitative == null || r.qualitative === "PENDING") && !r.note;
 
   await db.$transaction([
-    ...rows.map((r) =>
-      empty(r)
-        ? db.donationLabResult.deleteMany({ where: { donationId: id, labTestId: r.labTestId } })
-        : db.donationLabResult.upsert({
-            where: { donationId_labTestId: { donationId: id, labTestId: r.labTestId } },
-            create: { donationId: id, ...r },
-            update: { numericValue: r.numericValue, qualitative: r.qualitative, note: r.note },
-          }),
-    ),
+    ...labs.ops,
     db.donation.update({
       where: { id },
       data: {
         confirmedBloodGroup: blood.data.confirmedBloodGroup ?? null,
         confirmedRh: blood.data.confirmedRh ?? null,
-        currentStep: Math.max(loaded.donation.currentStep, 4),
+        currentStep: Math.max(loaded.donation.currentStep, 5),
         updatedById: loaded.staff.id,
       },
     }),
@@ -216,20 +320,25 @@ export async function saveLabs(id: string, _: FormState, formData: FormData): Pr
   finish(id, "labs", intentOf(formData));
 }
 
-/* ---- Bước 5: kết luận ---- */
+/* ---- Bước 6: kết luận ---- */
 
 export async function saveConclusion(id: string, _: FormState, formData: FormData): Promise<FormState> {
   const loaded = await loadEditable(id);
   if ("error" in loaded) return { message: loaded.error };
   const parsed = conclusionSchema.safeParse(formToObject(formData));
   if (!parsed.success) return { errors: zodErrors(parsed.error), values: safeValues(formData) };
+  const doctors = await validDoctorIds([parsed.data.doctorId]);
+  if (!doctors.has(parsed.data.doctorId)) {
+    return { errors: { doctorId: "Chọn bác sĩ kết luận" }, values: safeValues(formData) };
+  }
   await db.donation.update({
     where: { id },
     data: {
       eligible: parsed.data.eligible,
       conclusion: parsed.data.conclusion ?? null,
       doctorNote: parsed.data.doctorNote ?? null,
-      currentStep: 5,
+      doctorId: parsed.data.doctorId,
+      currentStep: LAST_STEP,
       updatedById: loaded.staff.id,
     },
   });

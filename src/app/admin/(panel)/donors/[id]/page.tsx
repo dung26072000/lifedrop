@@ -1,6 +1,7 @@
+import { RareBloodBadge } from "@/components/rare-blood-badge";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Printer } from "lucide-react";
 import {
   Alert,
   Badge,
@@ -45,12 +46,24 @@ export default async function DonorDetailPage({
     ["CCCD", donor.cccd],
     ["Ngày sinh", `${formatDate(donor.dob)} (${ageFromDob(donor.dob)} tuổi)`],
     ["Giới tính", GENDER_LABEL[donor.gender]],
-    ["Nhóm máu", bloodLabel(donor.bloodGroup, donor.rh)],
+    [
+      "Nhóm máu",
+      <span key="b" className="inline-flex flex-wrap items-center justify-end gap-2">
+        {bloodLabel(donor.bloodGroup, donor.rh)}
+        {donor.rareBlood && <RareBloodBadge note={donor.rareBloodNote} />}
+      </span>,
+    ],
+    ...(donor.rareBlood ? ([["Loại hiếm", donor.rareBloodNote ?? "—"]] as [string, React.ReactNode][]) : []),
     ["Điện thoại", donor.phone],
+    ...(donor.landline ? ([["Điện thoại bàn", donor.landline]] as [string, React.ReactNode][]) : []),
     ["Email", donor.email ?? "—"],
-    ["Địa chỉ", donor.address ?? "—"],
+    ["Địa chỉ thường trú", donor.address ?? "—"],
+    ...(donor.contactAddress
+      ? ([["Địa chỉ liên lạc", donor.contactAddress]] as [string, React.ReactNode][])
+      : []),
     ["Nghề nghiệp", donor.occupation ?? "—"],
     ["Đơn vị", donor.workplace ?? "—"],
+    ["Số GCNHMTN", donor.certificateNo ?? "—"],
     ["Tạo bởi", donor.createdByStaff?.name ?? "Người hiến tự đăng ký"],
   ];
 
@@ -69,6 +82,14 @@ export default async function DonorDetailPage({
         }
         actions={
           <>
+            <a
+              href={`/admin/print/questionnaire?donorId=${donor.id}`}
+              target="_blank"
+              rel="noopener"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <Printer /> In phiếu đăng ký
+            </a>
             <Link href={`/admin/donors/${donor.id}/edit`} className={buttonVariants({ variant: "outline" })}>
               <Pencil /> Sửa hồ sơ
             </Link>

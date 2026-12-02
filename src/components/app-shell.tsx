@@ -18,15 +18,17 @@ export function AppShell({
   logoutAction: () => Promise<void>;
   children: React.ReactNode;
 }) {
+  // Menu dài (khu quản trị) thì luôn đặt ở hàng riêng bên dưới để không tràn ngang.
+  const twoRows = nav.length > 5;
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-20 border-b bg-card/90 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
           <Logo href={home} />
-          <NavLinks items={nav} />
+          {!twoRows && <NavLinks items={nav} />}
           <div className="ml-auto flex items-center gap-3">
             <div className="hidden text-right leading-tight sm:block">
-              <p className="text-sm font-medium">{userName}</p>
+              <p className="text-sm font-medium whitespace-nowrap">{userName}</p>
               {userMeta && <p className="text-xs text-muted-foreground">{userMeta}</p>}
             </div>
             <form action={logoutAction}>
@@ -36,7 +38,7 @@ export function AppShell({
             </form>
           </div>
         </div>
-        <div className="border-t md:hidden">
+        <div className={twoRows ? "border-t" : "border-t md:hidden"}>
           <div className="mx-auto max-w-6xl overflow-x-auto px-2">
             <NavLinks items={nav} mobile />
           </div>

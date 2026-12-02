@@ -1,6 +1,7 @@
+import { RareBloodBadge } from "@/components/rare-blood-badge";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight, Search, UserPlus } from "lucide-react";
+import { ArrowRight, ClipboardCheck, ClipboardX, Printer, Search, UserPlus } from "lucide-react";
 import {
   Alert,
   Badge,
@@ -15,11 +16,11 @@ import {
   buttonVariants,
 } from "@/components/ui";
 import { db } from "@/lib/db";
-import { ageFromDob, daysUntil, formatDate } from "@/lib/dates";
+import { ageFromDob, daysUntil, formatDate, formatDateTime } from "@/lib/dates";
 import { GENDER_LABEL, bloodLabel } from "@/lib/labels";
 import { getNextEligibleDate } from "@/lib/queries";
 import { requireStaff } from "@/lib/session";
-import { STEPS, resumeStep } from "./data";
+import { LAST_STEP, STEPS, resumeStep } from "./data";
 import { QuickDonorForm } from "./quick-donor-form";
 import { Stepper } from "./stepper";
 
@@ -39,9 +40,16 @@ export default async function IntakeStart({
   const donor = validCccd ? await db.donor.findUnique({ where: { cccd } }) : null;
   const nextDate = donor ? await getNextEligibleDate(donor.id, false) : null;
   const daysLeft = nextDate ? daysUntil(nextDate) : 0;
+  const pendingForm = donor
+    ? await db.donorQuestionnaire.findFirst({
+        where: { donorId: donor.id, donationId: null },
+        orderBy: { updatedAt: "desc" },
+        select: { updatedAt: true, source: true },
+      })
+    : null;
 
   const inProgress = await db.donation.findMany({
-    where: { status: "DRAFT", currentStep: { lt: 5 } },
+    where: { status: "DRAFT", currentStep: { lt: LAST_STEP } },
     include: { donor: { select: { fullName: true, cccd: true } } },
     orderBy: { updatedAt: "desc" },
     take: 10,
@@ -49,7 +57,20 @@ export default async function IntakeStart({
 
   return (
     <>
-      <PageHeader title="Nhập lượt hiến" description="Nhập theo từng bước. Mỗi bước được lưu ngay, có thể dừng và nhập tiếp sau." />
+      <PageHeader
+        title="Nhập lượt hiến"
+        description="Nhập theo từng bước. Mỗi bước được lưu ngay, có thể dừng và nhập tiếp sau."
+        actions={
+          <a
+            href="/admin/print/questionnaire"
+            target="_blank"
+            rel="noopener"
+            className={buttonVariants({ variant: "outline" })}
+          >
+            <Printer /> In phiếu trắng
+          </a>
+        }
+      />
       <Stepper active="donor" donationId={null} currentStep={1} />
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -84,7 +105,10 @@ export default async function IntakeStart({
           {donor && (
             <Card className="border-primary/30">
               <CardHeader>
-                <CardTitle>{donor.fullName}</CardTitle>
+                <CardTitle className="flex flex-wrap items-center gap-2">
+                  {donor.fullName}
+                  {donor.rareBlood && <RareBloodBadge note={donor.rareBloodNote} showNote />}
+                </CardTitle>
                 <CardDescription>
                   CCCD {donor.cccd} · {ageFromDob(donor.dob)} tuổi · {GENDER_LABEL[donor.gender]} · Nhóm máu{" "}
                   {bloodLabel(donor.bloodGroup, donor.rh)} · {donor.phone}
@@ -96,6 +120,17 @@ export default async function IntakeStart({
                     Chưa đến ngày được hiến lại: {formatDate(nextDate)} (còn {daysLeft} ngày).
                   </Alert>
                 )}
+                {pendingForm ? (
+                  <p className="flex items-center gap-2 text-sm text-success">
+                    <ClipboardCheck className="size-4" />
+                    Đã điền phiếu online lúc {formatDateTime(pendingForm.updatedAt)}
+                  </p>
+                ) : (
+                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <ClipboardX className="size-4" />
+                    Chưa điền phiếu online: in phiếu để người hiến điền, rồi nhập lại ở bước Phiếu đăng ký.
+                  </p>
+                )}
                 {donor.medicalHistory && (
                   <Alert>
                     <span className="font-medium">Tiền sử bệnh:</span> {donor.medicalHistory}
@@ -105,6 +140,14 @@ export default async function IntakeStart({
                   <Link href={`/admin/intake/info?donorId=${donor.id}`} className={buttonVariants({ size: "lg" })}>
                     Chọn người này và tiếp tục <ArrowRight />
                   </Link>
+                  <a
+                    href={`/admin/print/questionnaire?donorId=${donor.id}`}
+                    target="_blank"
+                    rel="noopener"
+                    className={buttonVariants({ variant: "outline", size: "lg" })}
+                  >
+                    <Printer /> In phiếu điền sẵn
+                  </a>
                   <Link href={`/admin/donors/${donor.id}`} className={buttonVariants({ variant: "outline", size: "lg" })}>
                     Xem hồ sơ
                   </Link>

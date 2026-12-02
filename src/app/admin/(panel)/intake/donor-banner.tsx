@@ -1,3 +1,4 @@
+import { RareBloodBadge } from "@/components/rare-blood-badge";
 import Link from "next/link";
 import type { Donor } from "@prisma/client";
 import { UserRound } from "lucide-react";
@@ -22,6 +23,7 @@ export function DonorBanner({ donor, extra }: { donor: Donor; extra?: React.Reac
       </span>
       <span className="text-muted-foreground">
         Nhóm máu <span className="font-medium text-foreground">{bloodLabel(donor.bloodGroup, donor.rh)}</span>
+        {donor.rareBlood && <RareBloodBadge note={donor.rareBloodNote} showNote className="ml-2" />}
       </span>
       {extra}
       {donor.medicalHistory && (

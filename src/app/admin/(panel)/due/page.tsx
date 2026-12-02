@@ -1,3 +1,4 @@
+import { RareBloodBadge } from "@/components/rare-blood-badge";
 import Link from "next/link";
 import { Badge, Card, EmptyState, PageHeader, TBody, TD, TH, THead, TR, Table } from "@/components/ui";
 import { daysUntil, formatDate } from "@/lib/dates";
@@ -65,7 +66,12 @@ export default async function DuePage({ searchParams }: { searchParams: Promise<
                       </Link>
                       <p className="text-xs text-muted-foreground tabular-nums">{donor.cccd}</p>
                     </TD>
-                    <TD>{bloodLabel(donor.bloodGroup, donor.rh)}</TD>
+                    <TD>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {bloodLabel(donor.bloodGroup, donor.rh)}
+                        {donor.rareBlood && <RareBloodBadge note={donor.rareBloodNote} />}
+                      </div>
+                    </TD>
                     <TD className="tabular-nums">{donor.phone}</TD>
                     <TD className="tabular-nums">{formatDate(lastDonatedAt)}</TD>
                     <TD>

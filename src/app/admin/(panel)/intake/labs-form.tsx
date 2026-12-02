@@ -37,10 +37,7 @@ export function LabsForm({
 }) {
   const [state, formAction] = useActionState(action, {});
   const sv = state.values;
-  const rowInit = (id: string): LabRowInit =>
-    sv
-      ? { num: sv[`num_${id}`] ?? "", qual: sv[`qual_${id}`] ?? "", note: sv[`note_${id}`] ?? "" }
-      : (initial[id] ?? { num: "", qual: "", note: "" });
+  const rowInit = labRowInit(sv, initial);
   const b = sv ? { confirmedBloodGroup: sv.confirmedBloodGroup ?? "", confirmedRh: sv.confirmedRh ?? "" } : blood;
 
   return (
@@ -57,7 +54,7 @@ export function LabsForm({
         return (
           <Card key={g.key}>
             <CardHeader>
-              <CardTitle>{g.label}</CardTitle>
+              <CardTitle>{g.key === "PRE_DONATION" && list.length === 0 ? "Nhóm máu xác nhận" : g.label}</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-4">
               {g.key === "PRE_DONATION" && (
@@ -81,33 +78,56 @@ export function LabsForm({
                   </Field>
                 </div>
               )}
-              {list.length > 0 && (
-                <div className="overflow-x-auto rounded-lg border">
-                  <table className="w-full min-w-[760px] text-sm">
-                    <thead className="border-b bg-muted/60 text-left text-muted-foreground">
-                      <tr>
-                        <th className="px-3 py-2 font-medium">Xét nghiệm</th>
-                        <th className="w-44 px-3 py-2 font-medium">Chỉ số</th>
-                        <th className="w-28 px-3 py-2 font-medium">Tham chiếu</th>
-                        <th className="w-64 px-3 py-2 font-medium">Âm / Dương</th>
-                        <th className="px-3 py-2 font-medium">Ghi chú</th>
-                        <th className="w-28 px-3 py-2 font-medium">Đánh giá</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y">
-                      {list.map((t) => (
-                        <LabRow key={t.id} test={t} init={rowInit(t.id)} gender={gender} error={state.errors?.[`num_${t.id}`]} />
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              {list.length > 0 && <LabTable tests={list} rowInit={rowInit} gender={gender} errors={state.errors} />}
             </CardContent>
           </Card>
         );
       })}
       <StepButtons backHref={backHref} />
     </form>
+  );
+}
+
+/** Giá trị ban đầu của một dòng xét nghiệm: giá trị vừa gửi (khi lỗi) hoặc kết quả đã lưu. */
+export function labRowInit(sv: Record<string, string> | undefined, initial: Record<string, LabRowInit>) {
+  return (id: string): LabRowInit =>
+    sv
+      ? { num: sv[`num_${id}`] ?? "", qual: sv[`qual_${id}`] ?? "", note: sv[`note_${id}`] ?? "" }
+      : (initial[id] ?? { num: "", qual: "", note: "" });
+}
+
+/** Bảng nhập kết quả xét nghiệm (trường num_/qual_/note_<id>), dùng ở bước Khám lâm sàng và Xét nghiệm. */
+export function LabTable({
+  tests,
+  rowInit,
+  gender,
+  errors,
+}: {
+  tests: LabTestLike[];
+  rowInit: (id: string) => LabRowInit;
+  gender: Gender;
+  errors?: Record<string, string>;
+}) {
+  return (
+    <div className="overflow-x-auto rounded-lg border">
+      <table className="w-full min-w-[760px] text-sm">
+        <thead className="border-b bg-muted/60 text-left text-muted-foreground">
+          <tr>
+            <th className="px-3 py-2 font-medium">Xét nghiệm</th>
+            <th className="w-44 px-3 py-2 font-medium">Chỉ số</th>
+            <th className="w-28 px-3 py-2 font-medium">Tham chiếu</th>
+            <th className="w-64 px-3 py-2 font-medium">Âm / Dương</th>
+            <th className="px-3 py-2 font-medium">Ghi chú</th>
+            <th className="w-28 px-3 py-2 font-medium">Đánh giá</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y">
+          {tests.map((t) => (
+            <LabRow key={t.id} test={t} init={rowInit(t.id)} gender={gender} error={errors?.[`num_${t.id}`]} />
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

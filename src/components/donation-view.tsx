@@ -1,7 +1,17 @@
-import type { Donation, DonationLabResult, DonationType, Gender, LabTest, ScreeningResult } from "@prisma/client";
+import type {
+  Donation,
+  DonationLabResult,
+  DonationType,
+  DonorQuestionnaire,
+  Gender,
+  LabTest,
+  ScreeningResult,
+} from "@prisma/client";
+import { QuestionnaireAnswers } from "@/components/questionnaire-fields";
+import { flaggedAnswers, readQuestionnaire } from "@/lib/questionnaire";
 import { AlertTriangle, CalendarClock, CheckCircle2, Clock, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Badge, Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
-import { SCREENING_LABEL, bloodLabel } from "@/lib/labels";
+import { PAYMENT_LABEL, SCREENING_LABEL, bloodLabel } from "@/lib/labels";
 import {
   FLAG_LABEL,
   FLAG_VARIANT,
@@ -15,7 +25,7 @@ import {
   testsForDonation,
   type LabSummary,
 } from "@/lib/labs";
-import { daysUntil, formatDate } from "@/lib/dates";
+import { daysUntil, formatDate, formatDateTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 export function ScreeningBadge({ value }: { value: ScreeningResult }) {
@@ -165,16 +175,33 @@ export function LabResultsTable({
   );
 }
 
-export type DonationWithLabs = Donation & { donationType: DonationType; labResults: DonationLabResult[] };
+type Named = { name: string } | null;
+export type DonationWithLabs = Donation & {
+  donationType: DonationType;
+  labResults: DonationLabResult[];
+  examiner?: Named;
+  collector?: Named;
+  doctor?: Named;
+};
+
+/** include dùng chung để lấy tên người khám, người lấy máu, bác sĩ kết luận. */
+export const DOCTOR_NAMES = {
+  examiner: { select: { name: true } },
+  collector: { select: { name: true } },
+  doctor: { select: { name: true } },
+} as const;
 
 export function DonationDetail({
   donation,
   catalog,
   gender,
+  questionnaire,
 }: {
   donation: DonationWithLabs;
   catalog: LabTest[];
   gender: Gender;
+  /** Phiếu đăng ký của lượt hiến; null = chưa có phiếu; bỏ qua (undefined) = không hiện thẻ. */
+  questionnaire?: DonorQuestionnaire | null;
 }) {
   const d = donation;
   const tests = testsForDonation(catalog, d.labResults);
@@ -200,6 +227,7 @@ export function DonationDetail({
             <dl className="divide-y">
               <Row label="Ngày hiến" value={formatDate(d.donatedAt)} />
               <Row label="Loại hiến" value={d.donationType.name} />
+              <Row label="Hình thức" value={PAYMENT_LABEL[d.payment]} />
               <Row label="Địa điểm" value={d.location} />
               <Row label="Lượng" value={unit(d.volumeMl, "ml")} />
               <Row label="Hiến lại từ" value={formatDate(d.nextEligibleDate)} />
@@ -219,11 +247,40 @@ export function DonationDetail({
               />
               <Row label="Mạch" value={unit(d.pulse, "lần/phút")} />
               <Row label="Nhiệt độ" value={unit(d.temperature, "°C")} />
-              <Row label="Tình trạng chung" value={d.generalHealth} />
+              <Row label="Tình trạng lâm sàng" value={d.generalHealth} />
+              <Row
+                label="Nhận định"
+                value={
+                  d.assessment === "PROCEED"
+                    ? `Dự kiến hiến máu${d.plannedVolumeMl ? ` ${d.plannedVolumeMl} ml` : ""}`
+                    : d.assessment === "DEFER"
+                      ? `Ngừng hiến máu${d.deferReason ? `: ${d.deferReason}` : ""}`
+                      : null
+                }
+              />
+              <Row label="Người khám" value={d.examiner?.name} />
             </dl>
           </CardContent>
         </Card>
       </div>
+
+      {(d.collectedAt || d.collectedVolumeMl || d.collector || d.collectionNote) && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Lấy máu</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <dl className="grid divide-y md:grid-cols-2 md:gap-x-8 md:divide-y-0">
+              <Row label="Thời điểm" value={d.collectedAt ? formatDateTime(d.collectedAt) : null} />
+              <Row label="Thể tích lấy được" value={unit(d.collectedVolumeMl, "ml")} />
+              <Row label="Người lấy máu" value={d.collector?.name} />
+              <Row label="Theo dõi" value={d.collectionNote} />
+            </dl>
+          </CardContent>
+        </Card>
+      )}
+
+      {questionnaire !== undefined && <QuestionnaireCard questionnaire={questionnaire} gender={gender} />}
 
       <Card className={tone.border}>
         <CardHeader className="flex-row items-center gap-3">
@@ -253,6 +310,12 @@ export function DonationDetail({
           )}
         </CardHeader>
         <CardContent className="grid gap-3 text-sm">
+          <p>
+            <span className="text-muted-foreground">Bác sĩ kết luận:</span>{" "}
+            <span className="font-medium" data-testid="doctor-name">
+              {d.doctor?.name ?? "—"}
+            </span>
+          </p>
           <p className="whitespace-pre-line">{d.conclusion || "—"}</p>
           {d.doctorNote && (
             <div className="rounded-md bg-muted p-3">
@@ -263,5 +326,42 @@ export function DonationDetail({
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function QuestionnaireCard({ questionnaire: q, gender }: { questionnaire: DonorQuestionnaire | null; gender: Gender }) {
+  const data = q ? readQuestionnaire(q) : null;
+  const flagged = data ? flaggedAnswers(data) : [];
+  return (
+    <Card>
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+        <div>
+          <CardTitle>Phiếu đăng ký hiến máu</CardTitle>
+          {q && (
+            <p className="text-sm text-muted-foreground">
+              {q.source === "ONLINE" ? "Người hiến điền online" : "Nhập từ phiếu giấy"} · {formatDateTime(q.updatedAt)}
+            </p>
+          )}
+        </div>
+        {data &&
+          (flagged.length > 0 ? (
+            <Badge variant="warning">{flagged.length} câu cần chú ý</Badge>
+          ) : (
+            <Badge variant="success">Không có câu cần chú ý</Badge>
+          ))}
+      </CardHeader>
+      <CardContent>
+        {data ? (
+          <details>
+            <summary className="cursor-pointer text-sm font-medium text-primary">Xem các câu trả lời</summary>
+            <div className="mt-3">
+              <QuestionnaireAnswers data={data} gender={gender} />
+            </div>
+          </details>
+        ) : (
+          <p className="text-sm text-muted-foreground">Chưa có phiếu đăng ký.</p>
+        )}
+      </CardContent>
+    </Card>
   );
 }

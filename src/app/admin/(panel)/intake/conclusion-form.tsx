@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Alert, Card, CardContent, CardHeader, CardTitle, Field, Textarea } from "@/components/ui";
+import { Alert, Card, CardContent, CardHeader, CardTitle, Field, Select, Textarea } from "@/components/ui";
 import { formKey, type FormState } from "@/lib/form";
 import { cn } from "@/lib/utils";
 import { StepButtons } from "./step-buttons";
@@ -9,10 +9,12 @@ import { StepButtons } from "./step-buttons";
 export function ConclusionForm({
   action,
   initial,
+  doctors,
   backHref,
 }: {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
   initial: Record<string, string>;
+  doctors: { id: string; name: string }[];
   backHref: string;
 }) {
   const [state, formAction] = useActionState(action, {});
@@ -49,6 +51,23 @@ export function ConclusionForm({
             </div>
             {err.eligible && <p className="mt-1 text-xs text-destructive">{err.eligible}</p>}
           </fieldset>
+          <Field
+            label="Bác sĩ kết luận"
+            htmlFor="doctorId"
+            error={err.doctorId}
+            required
+            hint="Tên bác sĩ hiện trên kết quả gửi người hiến."
+            className="max-w-md"
+          >
+            <Select id="doctorId" name="doctorId" defaultValue={v.doctorId ?? ""} aria-invalid={err.doctorId ? true : undefined}>
+              <option value="">Chọn bác sĩ…</option>
+              {doctors.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
           <Field label="Kết luận" htmlFor="conclusion" error={err.conclusion}>
             <Textarea id="conclusion" name="conclusion" defaultValue={v.conclusion ?? ""} />
           </Field>

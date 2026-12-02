@@ -9,6 +9,7 @@ export default async function PortalLayout({ children }: { children: React.React
       home="/portal"
       nav={[
         { href: "/portal", label: "Tổng quan", exact: true },
+        { href: "/portal/questionnaire", label: "Phiếu đăng ký hiến máu" },
         { href: "/portal/donations", label: "Lịch sử hiến máu" },
         { href: "/portal/profile", label: "Hồ sơ" },
       ]}

@@ -18,6 +18,8 @@ export async function updateMyProfile(_: FormState, formData: FormData): Promise
       phone: d.phone.replace(/^\+84/, "0"),
       email: d.email ?? null,
       address: d.address ?? null,
+      contactAddress: d.contactAddress ?? null,
+      landline: d.landline ?? null,
       occupation: d.occupation ?? null,
       workplace: d.workplace ?? null,
       medicalHistory: d.medicalHistory ?? null,

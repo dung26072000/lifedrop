@@ -3,6 +3,7 @@ import { z } from "zod";
 const emptyToUndef = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 
 const optText = z.preprocess(emptyToUndef, z.string().trim().max(2000).optional());
+const optId = z.preprocess(emptyToUndef, z.string().max(50).optional());
 const optInt = (min: number, max: number, label: string) =>
   z.preprocess(
     emptyToUndef,
@@ -54,9 +55,17 @@ export const donorProfileSchema = z.object({
   phone: phoneSchema,
   email: z.preprocess(emptyToUndef, z.string().trim().email("Email không hợp lệ").optional()),
   address: optText,
+  contactAddress: optText,
+  landline: z.preprocess(
+    emptyToUndef,
+    z.string().trim().regex(/^[0-9 .()+-]{6,20}$/, "Số điện thoại bàn không hợp lệ").optional(),
+  ),
+  certificateNo: z.preprocess(emptyToUndef, z.string().trim().max(50, "Tối đa 50 ký tự").optional()),
   occupation: optText,
   workplace: optText,
   medicalHistory: optText,
+  rareBlood: z.preprocess((v) => v === "on" || v === "true" || v === true, z.boolean()),
+  rareBloodNote: z.preprocess(emptyToUndef, z.string().trim().max(200, "Tối đa 200 ký tự").optional()),
 });
 export type DonorProfileInput = z.infer<typeof donorProfileSchema>;
 
@@ -65,14 +74,18 @@ export const donorSelfEditSchema = donorProfileSchema.pick({
   phone: true,
   email: true,
   address: true,
+  contactAddress: true,
+  landline: true,
   occupation: true,
   workplace: true,
   medicalHistory: true,
 });
 
+/** Đăng ký tài khoản người hiến: chỉ các ô cơ bản; phần còn lại bổ sung sau ở Hồ sơ / phiếu đăng ký. */
 export const registerSchema = donorProfileSchema
-  .omit({ bloodGroup: true, rh: true })
+  .pick({ fullName: true, cccd: true, dob: true, gender: true, phone: true, email: true })
   .extend({
+    address: z.string().trim().min(1, "Nhập địa chỉ").max(2000),
     password: passwordSchema,
     confirmPassword: z.string(),
   })
@@ -119,6 +132,7 @@ export const donationInfoSchema = z.object({
   ),
   location: optText,
   volumeMl: optInt(50, 1000, "Lượng máu"),
+  payment: z.enum(["VOLUNTARY", "PAID"], { message: "Chọn hình thức hiến" }),
 });
 
 export const clinicalSchema = z
@@ -129,10 +143,27 @@ export const clinicalSchema = z
     pulse: optInt(30, 200, "Mạch"),
     temperature: optFloat(34, 42, "Nhiệt độ"),
     generalHealth: optText,
+    // Nhận định
+    assessment: z.preprocess(emptyToUndef, z.enum(["PROCEED", "DEFER"]).optional()),
+    plannedVolumeMl: optInt(50, 1000, "Lượng dự kiến"),
+    deferReason: optText,
+    examinerId: optId,
+    // Lấy máu
+    collectedAt: z.preprocess(
+      emptyToUndef,
+      z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Thời điểm không hợp lệ").optional(),
+    ),
+    collectedVolumeMl: optInt(10, 1000, "Thể tích lấy được"),
+    collectionNote: optText,
+    collectorId: optId,
   })
   .refine((d) => !(d.bpSystolic && d.bpDiastolic && d.bpDiastolic >= d.bpSystolic), {
     path: ["bpDiastolic"],
     message: "Huyết áp tâm trương phải nhỏ hơn tâm thu",
+  })
+  .refine((d) => d.assessment !== "DEFER" || !!d.deferReason, {
+    path: ["deferReason"],
+    message: "Ghi lí do ngừng hiến máu",
   });
 
 export const bloodConfirmSchema = z.object({ confirmedBloodGroup: bloodGroup, confirmedRh: rh });
@@ -148,6 +179,7 @@ export const conclusionSchema = z.object({
   eligible: z.preprocess(emptyToUndef, z.enum(["true", "false"], { errorMap: () => ({ message: "Chọn kết luận" }) })).transform((v) => v === "true"),
   conclusion: optText,
   doctorNote: optText,
+  doctorId: z.string({ required_error: "Chọn bác sĩ kết luận" }).min(1, "Chọn bác sĩ kết luận"),
 });
 
 /* ---- Danh mục xét nghiệm ---- */
@@ -186,6 +218,11 @@ export const donationTypeSchema = z.object({
     .int("Số ngày phải là số nguyên")
     .min(1, "Tối thiểu 1 ngày")
     .max(3650, "Tối đa 3650 ngày"),
+  active: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
+});
+
+export const doctorSchema = z.object({
+  name: z.string().trim().min(2, "Nhập họ tên bác sĩ").max(100, "Tối đa 100 ký tự"),
   active: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
 });
 

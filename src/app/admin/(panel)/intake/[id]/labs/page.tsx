@@ -35,7 +35,7 @@ export default async function LabsStep({ params }: { params: Promise<{ id: strin
       />
       <LabsForm
         action={saveLabs.bind(null, d.id)}
-        tests={tests}
+        tests={tests.filter((t) => t.group !== "PRE_DONATION")}
         initial={initial}
         blood={{ confirmedBloodGroup: d.confirmedBloodGroup ?? d.donor.bloodGroup ?? "", confirmedRh: d.confirmedRh ?? d.donor.rh ?? "" }}
         gender={d.donor.gender}

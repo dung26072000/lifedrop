@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { STEPS, stepHref, type StepKey } from "./data";
 
 /**
- * Thanh tiến trình 5 bước. Bước đã làm (≤ currentStep) và bước kế tiếp bấm được để chuyển nhanh.
+ * Thanh tiến trình các bước. Bước đã làm (≤ currentStep) và bước kế tiếp bấm được để chuyển nhanh.
  * Khi chưa có lượt hiến (donationId = null) chỉ bước 1 bấm được.
  */
 export function Stepper({
@@ -18,7 +18,7 @@ export function Stepper({
 }) {
   const activeN = STEPS.find((s) => s.key === active)!.n;
   return (
-    <ol className="mb-6 grid grid-cols-5 gap-1 rounded-xl border bg-card p-2 shadow-sm">
+    <ol className="mb-6 grid grid-cols-6 gap-1 rounded-xl border bg-card p-2 shadow-sm">
       {STEPS.map((s) => {
         const done = donationId ? s.n <= currentStep && s.n !== activeN : s.n < activeN;
         const isActive = s.n === activeN;

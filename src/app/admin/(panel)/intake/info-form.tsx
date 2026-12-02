@@ -4,6 +4,7 @@ import { useActionState, useMemo, useState } from "react";
 import { addDays } from "date-fns";
 import { Alert, Card, CardContent, Field, Input, Select } from "@/components/ui";
 import { formKey, type FormState } from "@/lib/form";
+import { PAYMENT_LABEL } from "@/lib/labels";
 import { StepButtons } from "./step-buttons";
 
 type TypeOption = { id: string; name: string; intervalDays: number };
@@ -77,6 +78,29 @@ export function InfoForm({
               <option value="450" />
             </datalist>
           </Field>
+          <fieldset className="sm:col-span-2">
+            <legend className="mb-2 text-sm font-medium">
+              Hình thức hiến <span className="text-destructive">*</span>
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {(["VOLUNTARY", "PAID"] as const).map((value) => (
+                <label
+                  key={value}
+                  className="flex min-w-36 cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-primary/10 has-[:checked]:text-primary has-[:checked]:shadow-sm has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-ring"
+                >
+                  <input
+                    type="radio"
+                    name="payment"
+                    value={value}
+                    defaultChecked={v.payment === value}
+                    className="size-4 accent-[var(--primary)]"
+                  />
+                  {PAYMENT_LABEL[value]}
+                </label>
+              ))}
+            </div>
+            {err.payment && <p className="mt-1 text-xs text-destructive">{err.payment}</p>}
+          </fieldset>
           <div className="rounded-lg bg-muted px-4 py-3 text-sm sm:col-span-2">
             Ngày được hiến lại:{" "}
             <span className="font-semibold">{nextDate ?? "chọn loại hiến và ngày hiến"}</span>

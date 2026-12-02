@@ -26,7 +26,7 @@ export default async function NewInfoStep({ searchParams }: { searchParams: Prom
       <InfoForm
         action={saveInfo.bind(null, null, donor.id)}
         types={types}
-        initial={{ donationTypeId: types[0]?.id ?? "", donatedAt: toDateInput(todayUtc()) }}
+        initial={{ donationTypeId: types[0]?.id ?? "", donatedAt: toDateInput(todayUtc()), payment: "VOLUNTARY" }}
         backHref={`/admin/intake?cccd=${donor.cccd}`}
       />
     </>

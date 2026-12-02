@@ -48,6 +48,21 @@ enum LabResultType {
   BOTH
 }
 
+enum DonationPayment {
+  VOLUNTARY
+  PAID
+}
+
+enum QuestionnaireSource {
+  ONLINE
+  PAPER
+}
+
+enum DonationAssessment {
+  PROCEED
+  DEFER
+}
+
 enum DonationStatus {
   DRAFT
   PUBLISHED
@@ -63,10 +78,11 @@ model StaffUser {
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
-  createdDonors      Donor[]    @relation("DonorCreatedBy")
-  createdDonations   Donation[] @relation("DonationCreatedBy")
-  publishedDonations Donation[] @relation("DonationPublishedBy")
-  updatedDonations   Donation[] @relation("DonationUpdatedBy")
+  createdDonors      Donor[]              @relation("DonorCreatedBy")
+  createdDonations   Donation[]           @relation("DonationCreatedBy")
+  publishedDonations Donation[]           @relation("DonationPublishedBy")
+  updatedDonations   Donation[]           @relation("DonationUpdatedBy")
+  questionnaires     DonorQuestionnaire[] @relation("QuestionnaireCreatedBy")
 }
 
 model Donor {
@@ -79,10 +95,18 @@ model Donor {
   rh             RhFactor?
   phone          String
   email          String?
+  // Địa chỉ thường trú
   address        String?
+  contactAddress String?
+  landline       String?
+  // Số giấy chứng nhận hiến máu tình nguyện (GCNHMTN)
+  certificateNo  String?
   occupation     String?
   workplace      String?
   medicalHistory String?
+  // Nhóm máu hiếm / đặc biệt (nhân viên tích tay, ghi rõ loại)
+  rareBlood      Boolean     @default(false)
+  rareBloodNote  String?
   passwordHash   String?
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
@@ -90,11 +114,26 @@ model Donor {
   createdByStaffId String?
   createdByStaff   StaffUser? @relation("DonorCreatedBy", fields: [createdByStaffId], references: [id])
 
-  donations   Donation[]
-  resetTokens PasswordResetToken[]
+  donations      Donation[]
+  resetTokens    PasswordResetToken[]
+  questionnaires DonorQuestionnaire[]
 
   @@index([phone])
   @@index([fullName])
+  @@index([rareBlood])
+}
+
+/// Danh sách bác sĩ / cán bộ y tế (admin quản lý), dùng cho người khám, người lấy máu, bác sĩ kết luận.
+model Doctor {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  examined  Donation[] @relation("DonationExaminer")
+  collected Donation[] @relation("DonationCollector")
+  concluded Donation[] @relation("DonationDoctor")
 }
 
 model DonationType {
@@ -115,9 +154,11 @@ model Donation {
   donationType   DonationType @relation(fields: [donationTypeId], references: [id])
 
   // Thông tin hiến
-  donatedAt DateTime @db.Date
+  donatedAt DateTime        @db.Date
   location  String?
   volumeMl  Int?
+  // Hình thức hiến: tự nguyện hay tính tiền
+  payment   DonationPayment @default(VOLUNTARY)
 
   // Khám lâm sàng
   weightKg      Float?
@@ -127,11 +168,26 @@ model Donation {
   temperature   Float?
   generalHealth String?
 
+  // Nhận định (khung "Dành cho cán bộ y tế")
+  assessment      DonationAssessment?
+  plannedVolumeMl Int?
+  deferReason     String?
+  examinerId      String?
+  examiner        Doctor?             @relation("DonationExaminer", fields: [examinerId], references: [id])
+
+  // Lấy máu
+  collectedAt       DateTime?
+  collectedVolumeMl Int?
+  collectionNote    String?
+  collectorId       String?
+  collector         Doctor?   @relation("DonationCollector", fields: [collectorId], references: [id])
+
   // Nhóm máu xác nhận (bước Xét nghiệm, nhóm Trước hiến)
   confirmedBloodGroup BloodGroup?
   confirmedRh         RhFactor?
 
-  labResults DonationLabResult[]
+  labResults    DonationLabResult[]
+  questionnaire DonorQuestionnaire?
 
   // Bước nhập đã hoàn thành gần nhất (2 = thông tin hiến … 5 = kết luận)
   currentStep Int @default(2)
@@ -140,6 +196,9 @@ model Donation {
   eligible   Boolean?
   conclusion String?
   doctorNote String?
+  // Bác sĩ kết luận (hiện trên trang kết quả)
+  doctorId   String?
+  doctor     Doctor?  @relation("DonationDoctor", fields: [doctorId], references: [id])
 
   nextEligibleDate DateTime @db.Date
 
@@ -159,6 +218,28 @@ model Donation {
   @@index([donorId, donatedAt])
   @@index([status])
   @@index([nextEligibleDate])
+  @@index([donatedAt])
+}
+
+/// Phiếu đăng ký hiến máu: người hiến điền online trước khi đi hiến, hoặc nhân viên gõ lại từ phiếu giấy.
+/// donationId = null: phiếu đang chờ (chưa gắn vào lượt hiến nào).
+model DonorQuestionnaire {
+  id          String              @id @default(cuid())
+  donorId     String
+  donor       Donor               @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  donationId  String?             @unique
+  donation    Donation?           @relation(fields: [donationId], references: [id], onDelete: SetNull)
+  source      QuestionnaireSource
+  // mã câu hỏi -> "YES" | "NO"
+  answers     Json
+  // mã ô chi tiết -> nội dung ghi thêm
+  details     Json
+  createdById String?
+  createdBy   StaffUser?          @relation("QuestionnaireCreatedBy", fields: [createdById], references: [id])
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([donorId, donationId])
 }
 
 model PasswordResetToken {

@@ -24,9 +24,14 @@ export default async function EditDonorPage({ params }: { params: Promise<{ id: 
     phone: donor.phone,
     email: donor.email ?? "",
     address: donor.address ?? "",
+    contactAddress: donor.contactAddress ?? "",
+    landline: donor.landline ?? "",
+    certificateNo: donor.certificateNo ?? "",
     occupation: donor.occupation ?? "",
     workplace: donor.workplace ?? "",
     medicalHistory: donor.medicalHistory ?? "",
+    rareBlood: donor.rareBlood ? "on" : "",
+    rareBloodNote: donor.rareBloodNote ?? "",
   };
 
   return (

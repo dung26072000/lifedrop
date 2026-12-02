@@ -18,6 +18,15 @@
   --warning: oklch(0.7 0.15 70);
   --ring: oklch(0.55 0.2 25 / 0.4);
   --radius: 0.6rem;
+
+  /* Biểu đồ (trang Báo cáo) */
+  --chart-1: #257de0;
+  --chart-good: #0aac23;
+  --chart-warning: #fbb315;
+  --chart-critical: #dc3c3d;
+  --chart-neutral: #a3a3a3;
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
 }
 
 @theme inline {

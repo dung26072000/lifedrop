@@ -1,5 +1,6 @@
 import type {
   BloodGroup,
+  DonationPayment,
   DonationStatus,
   Gender,
   RhFactor,
@@ -40,3 +41,8 @@ export const STATUS_LABEL: Record<DonationStatus, string> = {
 };
 
 export const ROLE_LABEL: Record<StaffRole, string> = { ADMIN: "Quản trị", STAFF: "Nhân viên" };
+
+export const PAYMENT_LABEL: Record<DonationPayment, string> = {
+  VOLUNTARY: "Tự nguyện",
+  PAID: "Tính tiền",
+};

@@ -18,20 +18,43 @@ npm run dev                   # http://localhost:3100
 
 ## Nhập lượt hiến (menu "Nhập lượt hiến", `/admin/intake`)
 
-Chia 5 bước. Mỗi bước bấm **Lưu và tiếp tục** hoặc **Lưu và thoát**, dữ liệu được lưu ngay.
+Chia 6 bước. Mỗi bước bấm **Lưu và tiếp tục** hoặc **Lưu và thoát**, dữ liệu được lưu ngay.
 
 1. **Người hiến**: gõ CCCD. Có hồ sơ thì chọn; chưa có thì tạo nhanh ngay trên trang.
-2. **Thông tin hiến**: loại hiến, ngày, địa điểm, lượng máu. Lưu bước này là tạo lượt hiến (trạng thái chờ duyệt).
-3. **Khám lâm sàng**: cân nặng, mạch, huyết áp, nhiệt độ, tình trạng chung.
-4. **Xét nghiệm**: nhóm máu xác nhận và các xét nghiệm trong danh mục. Mỗi xét nghiệm có thể có:
+2. **Thông tin hiến**: loại hiến, ngày, địa điểm, lượng máu, hình thức hiến (Tự nguyện / Tính tiền). Lưu bước này là tạo lượt hiến (trạng thái chờ duyệt).
+3. **Phiếu đăng ký**: các câu hỏi Có/Không theo phiếu đăng ký hiến máu. Nếu người hiến đã điền online thì phiếu được gắn sẵn; nếu chưa thì nhân viên gõ lại từ phiếu giấy. Câu trả lời cần chú ý được tô vàng.
+4. **Khám lâm sàng** (khung "Dành cho cán bộ y tế" của phiếu):
+   - xét nghiệm trước hiến (nhóm "Trước hiến": Hb/HST, HBsAg test nhanh/HBV)
+   - cân nặng, mạch, huyết áp, nhiệt độ, tình trạng lâm sàng
+   - nhận định: dự kiến hiến … ml, hoặc ngừng hiến (bắt buộc ghi lí do)
+   - người khám
+   - lấy máu: thời điểm, thể tích lấy được, theo dõi, người lấy máu
+5. **Xét nghiệm**: nhóm máu xác nhận và các xét nghiệm Huyết học, Sàng lọc sau hiến. Mỗi xét nghiệm có thể có:
    - chỉ số (kèm đơn vị, khoảng tham chiếu; cờ Cao/Thấp tự tính theo giới tính);
    - kết luận Âm/Dương tính (nhân viên chọn tay);
    - ghi chú.
 
    Ô trống nghĩa là chưa có kết quả. Có thể lưu khi mới nhập một phần và bổ sung sau.
-5. **Kết luận**: tóm tắt và cảnh báo (thiếu kết quả, chỉ số bất thường, dương tính); chọn đủ/không đủ điều kiện, kết luận, ghi chú bác sĩ.
+6. **Kết luận**: tóm tắt và cảnh báo (phiếu đăng ký có câu cần chú ý, thiếu kết quả, chỉ số bất thường, dương tính); chọn đủ/không đủ điều kiện, **bác sĩ kết luận** (bắt buộc, chọn từ danh sách), kết luận, ghi chú bác sĩ.
 
 Lượt đang nhập dở hiện ở cột "Đang nhập dở" của trang Nhập lượt hiến và có nút "Nhập tiếp" ở trang chi tiết lượt hiến.
+
+## Phiếu đăng ký hiến máu
+
+- **Người hiến** điền phiếu trước mỗi lần đi hiến ở menu "Phiếu đăng ký hiến máu" (`/portal/questionnaire`): kiểm tra thông tin liên hệ, trả lời các câu hỏi Có/Không, tích ô cam kết. Phiếu được sửa tới khi nhân viên tiếp nhận.
+- **Nhân viên** thấy "Đã điền phiếu online" ở bước 1; lưu bước 2 thì phiếu tự gắn vào lượt hiến.
+- **In phiếu** (khổ A4, giống phiếu giấy, đầu phiếu "Sở Y tế thành phố Bắc Ninh / Bệnh viện Đa khoa Bắc Ninh số 1"):
+  - phiếu trắng: `/admin/print/questionnaire` (nút "In phiếu trắng" ở Nhập lượt hiến và Người hiến)
+  - phiếu điền sẵn: `?donorId=` hoặc `?donationId=` (nút ở bước 1, bước 3, hồ sơ người hiến, chi tiết lượt hiến); in kèm các ô đã tích nếu người hiến đã điền online.
+- Đầu phiếu và câu hỏi nằm trong `src/lib/questionnaire.ts`.
+- Hồ sơ có thêm: địa chỉ thường trú, địa chỉ liên lạc, điện thoại bàn, số GCNHMTN (chỉ nhân viên nhập).
+
+## Bác sĩ (menu "Bác sĩ", `/admin/doctors`, chỉ ADMIN)
+
+- Admin thêm, sửa tên, bật/tắt bác sĩ. Bác sĩ đã tắt không hiện trong danh sách chọn ở lượt mới; lượt cũ vẫn giữ tên.
+- Dùng để chọn người khám, người lấy máu (bước 4) và bác sĩ kết luận (bước 6).
+- Tên bác sĩ kết luận, người khám và người lấy máu hiện trên trang kết quả, cả với người hiến.
+- Phiếu in theo lượt hiến điền sẵn khung "Dành cho cán bộ y tế".
 
 ## Danh mục xét nghiệm (menu "Xét nghiệm", chỉ ADMIN)
 
@@ -44,6 +67,30 @@ Seed sẵn:
 
 Admin thêm/sửa tên, nhóm, kiểu kết quả, đơn vị, khoảng tham chiếu (chung và riêng cho nữ), thứ tự, và bật/tắt từng xét nghiệm. Xét nghiệm tắt không hiện ở lượt hiến mới; lượt cũ vẫn giữ kết quả.
 
+## Nhóm máu hiếm (menu "Nhóm máu hiếm", `/admin/rare-blood`)
+
+- Trong hồ sơ người hiến (Thêm/Sửa hồ sơ, Tạo nhanh ở bước 1), nhân viên hoặc admin tích ô **"Nhóm máu hiếm / đặc biệt"** và ghi rõ loại (vd. Rh−, Bombay…). Người hiến tự đăng ký không tự đánh dấu được.
+- Người được đánh dấu có nhãn ★ "Nhóm máu hiếm" ở danh sách, hồ sơ, màn hình nhập lượt hiến và trang Đến hạn. Người hiến thấy dòng này trong hồ sơ của mình nhưng không sửa được.
+- Trang "Nhóm máu hiếm" liệt kê tất cả người được đánh dấu.
+  - Tìm theo tên, CCCD, SĐT hoặc loại hiếm; lọc theo nhóm máu và Rh.
+  - Có kèm ngày được hiến lại.
+- Ở trang Người hiến có thêm ô lọc "Chỉ nhóm máu hiếm".
+
+## Báo cáo (menu "Báo cáo", `/admin/reports`, chỉ ADMIN)
+
+- Lọc theo khoảng ngày (mặc định từ đầu tháng tới hôm nay), loại hiến, hình thức (Tự nguyện / Tính tiền), trạng thái.
+- 4 thẻ số liệu: lượt hiến, người hiến, tổng lượng máu, tỉ lệ đủ điều kiện.
+- Biểu đồ:
+  - lượt hiến theo ngày (khoảng lọc dài hơn 62 ngày thì gộp theo tháng)
+  - theo loại hiến
+  - Tự nguyện / Tính tiền
+  - theo nhóm máu
+  - kết luận của bác sĩ và kết quả xét nghiệm
+- **Xuất Excel** (`/admin/reports/export?...`, cùng bộ lọc), gồm 3 sheet:
+  - **Danh sách**: từng lượt hiến kèm thông tin người hiến
+  - **Theo ngày**
+  - **Theo loại**
+
 ## Vai trò
 
 | | Nhân viên (STAFF) | Quản trị (ADMIN) |
@@ -52,7 +99,7 @@ Admin thêm/sửa tên, nhóm, kiểu kết quả, đơn vị, khoảng tham chi
 | Sửa lượt hiến chờ duyệt | ✓ | ✓ |
 | Sửa lượt hiến đã công bố | | ✓ |
 | Duyệt/công bố, thu hồi, xoá lượt hiến | | ✓ |
-| Cấu hình xét nghiệm, loại hiến, tài khoản | | ✓ |
+| Cấu hình xét nghiệm, loại hiến, bác sĩ, tài khoản | | ✓ |
 
 ## Quy tắc chính
 

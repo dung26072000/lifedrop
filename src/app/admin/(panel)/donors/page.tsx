@@ -1,6 +1,7 @@
+import { RareBloodBadge } from "@/components/rare-blood-badge";
 import Link from "next/link";
 import type { BloodGroup, Prisma } from "@prisma/client";
-import { Plus, Search } from "lucide-react";
+import { Plus, Printer, Search } from "lucide-react";
 import {
   Badge,
   Button,
@@ -28,22 +29,25 @@ export const metadata = { title: "Người hiến" };
 export default async function DonorsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; blood?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; blood?: string; rare?: string; page?: string }>;
 }) {
   await requireStaff();
   const sp = await searchParams;
   const q = sp.q?.trim() ?? "";
   const blood = BLOOD_GROUPS.includes(sp.blood as BloodGroup) ? (sp.blood as BloodGroup) : undefined;
+  const rare = sp.rare === "1";
   const page = pageFrom(sp.page);
 
   const where: Prisma.DonorWhereInput = {
     ...(blood ? { bloodGroup: blood } : {}),
+    ...(rare ? { rareBlood: true } : {}),
     ...(q
       ? {
           OR: [
             { cccd: { contains: q } },
             { phone: { contains: q } },
             { fullName: { contains: q, mode: "insensitive" } },
+            { rareBloodNote: { contains: q, mode: "insensitive" } },
           ],
         }
       : {}),
@@ -64,6 +68,7 @@ export default async function DonorsPage({
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     if (blood) params.set("blood", blood);
+    if (rare) params.set("rare", "1");
     if (p > 1) params.set("page", String(p));
     const s = params.toString();
     return `/admin/donors${s ? `?${s}` : ""}`;
@@ -75,9 +80,19 @@ export default async function DonorsPage({
         title="Người hiến"
         description={`${total} hồ sơ`}
         actions={
-          <Link href="/admin/donors/new" className={buttonVariants()}>
-            <Plus /> Thêm người hiến
-          </Link>
+          <>
+            <a
+              href="/admin/print/questionnaire"
+              target="_blank"
+              rel="noopener"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <Printer /> In phiếu trắng
+            </a>
+            <Link href="/admin/donors/new" className={buttonVariants()}>
+              <Plus /> Thêm người hiến
+            </Link>
+          </>
         }
       />
       <Card>
@@ -94,6 +109,10 @@ export default async function DonorsPage({
               </option>
             ))}
           </Select>
+          <label className="flex items-center gap-2 rounded-md border px-3 text-sm">
+            <input type="checkbox" name="rare" value="1" defaultChecked={rare} className="size-4 accent-[var(--primary)]" />
+            Chỉ nhóm máu hiếm
+          </label>
           <Button variant="secondary">Lọc</Button>
         </form>
         {donors.length === 0 ? (
@@ -131,7 +150,10 @@ export default async function DonorsPage({
                     {ageFromDob(d.dob)} · {GENDER_LABEL[d.gender]}
                   </TD>
                   <TD>
-                    <Badge variant="outline">{bloodLabel(d.bloodGroup, d.rh)}</Badge>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="outline">{bloodLabel(d.bloodGroup, d.rh)}</Badge>
+                      {d.rareBlood && <RareBloodBadge note={d.rareBloodNote} />}
+                    </div>
                   </TD>
                   <TD className="tabular-nums">{d.phone}</TD>
                   <TD className="text-right tabular-nums">{d._count.donations}</TD>
