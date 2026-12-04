@@ -8,7 +8,15 @@ import { parseQuestionnaireForm } from "@/lib/questionnaire";
 import { requireDonor } from "@/lib/session";
 import { donorSelfEditSchema } from "@/lib/validators";
 
-const personalSchema = donorSelfEditSchema.omit({ medicalHistory: true });
+/** Thông tin cá nhân trên phiếu BM01 mà người hiến tự sửa được. */
+const personalSchema = donorSelfEditSchema.pick({
+  occupation: true,
+  workplace: true,
+  address: true,
+  contactAddress: true,
+  phone: true,
+  cccdIssuedPlace: true,
+});
 
 /**
  * Người hiến gửi phiếu đăng ký trước khi đi hiến.
@@ -43,10 +51,9 @@ export async function submitMyQuestionnaire(_: FormState, formData: FormData): P
       where: { id: donor.id },
       data: {
         phone: p.phone.replace(/^\+84/, "0"),
-        email: p.email ?? null,
+        cccdIssuedPlace: p.cccdIssuedPlace ?? null,
         address: p.address ?? null,
         contactAddress: p.contactAddress ?? null,
-        landline: p.landline ?? null,
         occupation: p.occupation ?? null,
         workplace: p.workplace ?? null,
       },

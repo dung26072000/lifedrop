@@ -70,14 +70,6 @@ export function InfoForm({
           <Field label="Địa điểm hiến" htmlFor="location" error={err.location}>
             <Input id="location" name="location" defaultValue={v.location ?? ""} />
           </Field>
-          <Field label="Lượng máu (ml)" htmlFor="volumeMl" error={err.volumeMl}>
-            <Input id="volumeMl" name="volumeMl" type="number" list="volume-options" defaultValue={v.volumeMl ?? ""} />
-            <datalist id="volume-options">
-              <option value="250" />
-              <option value="350" />
-              <option value="450" />
-            </datalist>
-          </Field>
           <fieldset className="sm:col-span-2">
             <legend className="mb-2 text-sm font-medium">
               Hình thức hiến <span className="text-destructive">*</span>

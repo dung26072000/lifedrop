@@ -49,7 +49,6 @@ await page.waitForURL(/intake\/info/);
 await pause(1200);
 await page.selectOption("#donationTypeId", { label: "Máu toàn phần (120 ngày)" });
 await page.type("#location", "Điểm hiến máu demo", { delay: 30 });
-await page.fill("#volumeMl", "350");
 await pause(1000);
 await page.click("button:has-text('Lưu và tiếp tục')");
 

@@ -7,8 +7,11 @@ export const FORM_HEADER = {
   title: "PHIẾU ĐĂNG KÝ HIẾN MÁU TÌNH NGUYỆN",
 };
 
+/** Mã mẫu phiếu (in ở góc phiếu). */
+export const FORM_CODE = "BM01 QTKT-HH";
+
 export const COMMITMENT =
-  "Tôi đã đọc hiểu và trả lời trung thực những câu hỏi trên. Nếu tôi phát hiện ra bất cứ thông tin gì liên quan đến an toàn cho đơn vị máu tôi đã hiến, tôi sẽ liên hệ ngay với Quý Bệnh viện để đảm bảo an toàn cho người nhận máu của tôi. Hôm nay tôi hoàn toàn khỏe mạnh và sẵn sàng tham gia hiến máu tình nguyện.";
+  "Tôi đã hiểu, trả lời trung thực những câu hỏi trên. Hôm nay, tôi hoàn toàn khỏe mạnh và sẵn sàng tham gia hiến máu tình nguyện. Nếu tôi phát hiện ra bất cứ thông tin gì liên quan tới an toàn cho đơn vị máu tôi đã hiến, tôi sẽ liên hệ ngay với quý bệnh viện để đảm bảo an toàn cho người nhận máu của tôi.";
 
 export type Answer = "YES" | "NO";
 
@@ -29,94 +32,69 @@ export type Section = {
   questions: Question[];
 };
 
-/** Câu hỏi theo đúng phiếu đăng ký hiến máu tình nguyện. */
+/**
+ * Câu hỏi theo phiếu BM01 QTKT-HH, khung "Dành cho người hiến máu".
+ * Mọi câu trả lời "Có" đều cần bác sĩ chú ý (theo yêu cầu của bệnh viện).
+ */
 export const SECTIONS: Section[] = [
   {
     n: 1,
     title: null,
-    questions: [{ key: "q1", text: "Anh/chị đã từng hiến máu chưa?", alertOn: null }],
+    questions: [{ key: "q1", text: "Trước đây quý vị đã từng hiến máu chưa?", alertOn: "YES" }],
   },
   {
     n: 2,
     title: null,
-    questions: [
-      {
-        key: "q2",
-        text: "Hiện tại, anh/chị có bị các bệnh: viêm khớp, đau dạ dày, viêm gan/vàng da, bệnh tim, huyết áp thấp/cao, hen, ho kéo dài, bệnh máu, lao?",
-        detail: { key: "q2_other", label: "Bệnh khác" },
-        alertOn: "YES",
-      },
-    ],
+    questions: [{ key: "q2", text: "Quý vị đã từng cho máu với họ tên nào khác không?", alertOn: "YES" }],
   },
   {
     n: 3,
-    title: "Trong vòng 12 tháng gần đây, anh/chị có mắc các bệnh và đã được điều trị khỏi:",
+    title: null,
     questions: [
-      { key: "q3a", text: "Sốt rét, Giang mai, Lao, Viêm não, Phẫu thuật ngoại khoa?", alertOn: "YES" },
-      { key: "q3b", text: "Được truyền máu và các chế phẩm máu?", alertOn: "YES" },
       {
-        key: "q3c",
-        text: "Tiêm Vacxin bệnh dại.",
-        detail: { key: "q3c_other", label: "Khác (cụ thể)" },
+        key: "q3",
+        text: "Từ nhỏ quý vị có bị các bệnh mãn tính: thấp khớp, đau dạ dày, viêm gan/vàng da, bệnh tim, huyết áp thấp/cao, bệnh thận, hen, ho kéo dài, bệnh máu, lao, ung thư…?",
+        detail: { key: "q3_other", label: "Bệnh khác" },
         alertOn: "YES",
       },
     ],
   },
   {
     n: 4,
-    title: "Trong vòng 06 tháng gần đây, anh/chị có bị một trong số các triệu chứng sau không?",
+    title: "Trong vòng 6 tháng gần đây, quý vị có:",
     questions: [
-      { key: "q4a", text: "Sút cân nhanh không rõ nguyên nhân?", alertOn: "YES" },
-      { key: "q4b", text: "Nổi hạch kéo dài?", alertOn: "YES" },
-      { key: "q4c", text: "Chữa răng, châm cứu?", alertOn: "YES" },
+      { key: "q4a", text: "Sút cân ≥ 4kg không rõ nguyên nhân", alertOn: "YES" },
+      { key: "q4b", text: "Nổi hạch", alertOn: "YES" },
+      { key: "q4c", text: "Chữa răng, châm cứu, phẫu thuật", alertOn: "YES" },
+      { key: "q4d", text: "Xăm mình, xỏ lỗ tai…", alertOn: "YES" },
+      { key: "q4e", text: "Được truyền máu hoặc các chế phẩm máu", alertOn: "YES" },
+      { key: "q4f", text: "Sử dụng ma túy…", alertOn: "YES" },
       {
-        key: "q4d",
-        text: "Xăm mình, xỏ lỗ tai, lỗ mũi.",
-        detail: { key: "q4d_other", label: "Khác (cụ thể)" },
+        key: "q4g",
+        text: "Quan hệ tình dục với người nhiễm HIV hoặc người có hành vi nguy cơ lây nhiễm HIV",
         alertOn: "YES",
       },
-      { key: "q4e", text: "Sử dụng ma túy?", alertOn: "YES" },
-      {
-        key: "q4f",
-        text: "Quan hệ tình dục với người nhiễm HIV hoặc người có hành vi nguy cơ lây nhiễm HIV?",
-        alertOn: "YES",
-      },
-      { key: "q4g", text: "Quan hệ tình dục với người cùng giới?", alertOn: "YES" },
+      { key: "q4h", text: "Quan hệ tình dục với người cùng giới", alertOn: "YES" },
+      { key: "q4i", text: "Tiêm vắc xin", alertOn: "YES" },
+      { key: "q4j", text: "Đi vào các vùng có dịch bệnh lưu hành (sốt rét, bò điên…)", alertOn: "YES" },
     ],
   },
   {
     n: 5,
-    title: "Trong 01 tháng gần đây anh/chị có:",
+    title: "Trong vòng 01 tuần gần đây, quý vị có:",
     questions: [
-      {
-        key: "q5a",
-        text: "Khỏi bệnh sau khi mắc bệnh viêm đường tiết niệu, viêm da nhiễm trùng, viêm phế quản, viêm phổi, sởi, quai bị, Rubella.",
-        detail: { key: "q5a_other", label: "Khác" },
-        alertOn: "YES",
-      },
-      {
-        key: "q5b",
-        text: "Tiêm vắc xin phòng bệnh?",
-        detail: { key: "q5b_other", label: "Loại Vacxin" },
-        alertOn: "YES",
-      },
-      {
-        key: "q5c",
-        text: "Đi vào vùng có dịch bệnh lưu hành (sốt rét, sốt xuất huyết, Zika,...)",
-        alertOn: "YES",
-      },
+      { key: "q5a", text: "Bị cúm, ho, nhức đầu, sốt…", alertOn: "YES" },
+      { key: "q5b", text: "Dùng thuốc kháng sinh, Aspirin, Corticoid…", alertOn: "YES" },
+      { key: "q5c", text: "Đến khám bác sĩ, làm xét nghiệm", alertOn: "YES" },
     ],
   },
   {
     n: 6,
-    title: "Trong 07 ngày gần đây anh/chị có:",
+    title: null,
     questions: [
-      { key: "q6a", text: "Bị cảm cúm (ho, nhức đầu, sốt...)?", alertOn: "YES" },
-      { key: "q6b", text: "Dùng thuốc kháng sinh, Aspirin, Corticoid?", alertOn: "YES" },
       {
-        key: "q6c",
-        text: "Tiêm Vacxin phòng Viêm gan siêu vi B, Human Papilloma Virus.",
-        detail: { key: "q6c_other", label: "Khác (ghi cụ thể)" },
+        key: "q6",
+        text: "Quý vị hiện là đối tượng hưởng trợ cấp tàn tật hoặc nạn nhân chất độc màu da cam không?",
         alertOn: "YES",
       },
     ],
@@ -125,21 +103,7 @@ export const SECTIONS: Section[] = [
     n: 7,
     title: "Câu hỏi dành cho phụ nữ:",
     femaleOnly: true,
-    questions: [
-      { key: "q7a", text: "Hiện có thai, hoặc nuôi con dưới 12 tháng tuổi?", alertOn: "YES" },
-      { key: "q7b", text: "Có kinh nguyệt trong vòng một tuần hay không?", alertOn: "YES" },
-    ],
-  },
-  {
-    n: 8,
-    title: null,
-    questions: [
-      {
-        key: "q8",
-        text: "Anh/chị có đồng ý xét nghiệm HIV, nhận thông báo và được tư vấn khi kết quả xét nghiệm HIV nghi ngờ hoặc dương tính?",
-        alertOn: "NO",
-      },
-    ],
+    questions: [{ key: "q7", text: "Quý vị hiện có thai hoặc nuôi con dưới 12 tháng tuổi?", alertOn: "YES" }],
   },
 ];
 
@@ -207,7 +171,7 @@ export function questionnaireFormValues(data: QuestionnaireData | null): Record<
 
 export type FlaggedAnswer = { key: string; label: string; text: string; answer: Answer; detail?: string };
 
-/** Các câu trả lời cần bác sĩ chú ý (vd. "Có" ở câu nguy cơ, "Không" ở câu 8). */
+/** Các câu trả lời cần bác sĩ chú ý (trả lời trùng `alertOn`). */
 export function flaggedAnswers(data: QuestionnaireData): FlaggedAnswer[] {
   const out: FlaggedAnswer[] = [];
   for (const s of SECTIONS) {

@@ -11,7 +11,7 @@ import { QuestionnaireAnswers } from "@/components/questionnaire-fields";
 import { flaggedAnswers, readQuestionnaire } from "@/lib/questionnaire";
 import { AlertTriangle, CalendarClock, CheckCircle2, Clock, ShieldAlert, ShieldCheck } from "lucide-react";
 import { Badge, Card, CardContent, CardHeader, CardTitle } from "@/components/ui";
-import { PAYMENT_LABEL, SCREENING_LABEL, bloodLabel } from "@/lib/labels";
+import { PAYMENT_LABEL, SCREENING_LABEL, bloodLabel, decisionLabel } from "@/lib/labels";
 import {
   FLAG_LABEL,
   FLAG_VARIANT,
@@ -182,13 +182,21 @@ export type DonationWithLabs = Donation & {
   examiner?: Named;
   collector?: Named;
   doctor?: Named;
+  hbTester?: Named;
+  hbvTester?: Named;
+  resultCopier?: Named;
+  labsEnteredBy?: Named;
 };
 
-/** include dùng chung để lấy tên người khám, người lấy máu, bác sĩ kết luận. */
+/** include dùng chung để lấy tên người khám, người XN, người lấy máu, người sao KQ, người nhập máy, bác sĩ kết luận. */
 export const DOCTOR_NAMES = {
   examiner: { select: { name: true } },
   collector: { select: { name: true } },
   doctor: { select: { name: true } },
+  hbTester: { select: { name: true } },
+  hbvTester: { select: { name: true } },
+  resultCopier: { select: { name: true } },
+  labsEnteredBy: { select: { name: true } },
 } as const;
 
 export function DonationDetail({
@@ -229,7 +237,6 @@ export function DonationDetail({
               <Row label="Loại hiến" value={d.donationType.name} />
               <Row label="Hình thức" value={PAYMENT_LABEL[d.payment]} />
               <Row label="Địa điểm" value={d.location} />
-              <Row label="Lượng" value={unit(d.volumeMl, "ml")} />
               <Row label="Hiến lại từ" value={formatDate(d.nextEligibleDate)} />
             </dl>
           </CardContent>
@@ -248,33 +255,26 @@ export function DonationDetail({
               <Row label="Mạch" value={unit(d.pulse, "lần/phút")} />
               <Row label="Nhiệt độ" value={unit(d.temperature, "°C")} />
               <Row label="Tình trạng lâm sàng" value={d.generalHealth} />
-              <Row
-                label="Nhận định"
-                value={
-                  d.assessment === "PROCEED"
-                    ? `Dự kiến hiến máu${d.plannedVolumeMl ? ` ${d.plannedVolumeMl} ml` : ""}`
-                    : d.assessment === "DEFER"
-                      ? `Ngừng hiến máu${d.deferReason ? `: ${d.deferReason}` : ""}`
-                      : null
-                }
-              />
+              <Row label="Kết luận khám" value={decisionLabel(d)} />
               <Row label="Người khám" value={d.examiner?.name} />
+              <Row label="Người XN (HST, PLT)" value={d.hbTester?.name} />
+              <Row label="Người XN (HBV)" value={d.hbvTester?.name} />
             </dl>
           </CardContent>
         </Card>
       </div>
 
-      {(d.collectedAt || d.collectedVolumeMl || d.collector || d.collectionNote) && (
+      {(d.volumeMl || d.collector || d.reaction) && (
         <Card>
           <CardHeader>
             <CardTitle>Lấy máu</CardTitle>
           </CardHeader>
           <CardContent>
             <dl className="grid divide-y md:grid-cols-2 md:gap-x-8 md:divide-y-0">
-              <Row label="Thời điểm" value={d.collectedAt ? formatDateTime(d.collectedAt) : null} />
-              <Row label="Thể tích lấy được" value={unit(d.collectedVolumeMl, "ml")} />
+              <Row label="Ngày" value={formatDate(d.donatedAt)} />
+              <Row label="Lượng máu" value={unit(d.volumeMl, "ml")} />
               <Row label="Người lấy máu" value={d.collector?.name} />
-              <Row label="Theo dõi" value={d.collectionNote} />
+              <Row label="Phản ứng" value={d.reaction} />
             </dl>
           </CardContent>
         </Card>
@@ -297,6 +297,12 @@ export function DonationDetail({
             gender={gender}
             bloodGroup={d.confirmedBloodGroup ? bloodLabel(d.confirmedBloodGroup, d.confirmedRh) : null}
           />
+          {(d.resultCopier || d.labsEnteredBy) && (
+            <p className="mt-3 text-sm text-muted-foreground">
+              Người sao KQ xét nghiệm: <span className="font-medium text-foreground">{d.resultCopier?.name ?? "—"}</span>
+              {" · "}Người nhập máy tính: <span className="font-medium text-foreground">{d.labsEnteredBy?.name ?? "—"}</span>
+            </p>
+          )}
         </CardContent>
       </Card>
 

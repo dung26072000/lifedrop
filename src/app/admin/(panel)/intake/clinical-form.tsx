@@ -4,7 +4,9 @@ import type { Gender } from "@prisma/client";
 import { useActionState } from "react";
 import { Alert, Card, CardContent, CardDescription, CardHeader, CardTitle, Field, Input, Select, Textarea } from "@/components/ui";
 import { formKey, type FormState } from "@/lib/form";
+import { DECISIONS } from "@/lib/labels";
 import type { LabTestLike } from "@/lib/labs";
+import { cn } from "@/lib/utils";
 import { LabTable, labRowInit, type LabRowInit } from "./labs-form";
 import { StepButtons } from "./step-buttons";
 
@@ -18,7 +20,10 @@ const FIELDS = [
 
 export type DoctorOption = { id: string; name: string };
 
-/** Bước 4: khung "Dành cho cán bộ y tế": xét nghiệm trước hiến, khám lâm sàng, nhận định, người khám, lấy máu. */
+/**
+ * Bước 4: khung "Dành cho cán bộ y tế" của phiếu BM01, theo đúng thứ tự trên phiếu:
+ * khám lâm sàng, kết luận (350/250 ml hoặc ngừng hiến) + người khám, xét nghiệm trước hiến + người XN, lấy máu.
+ */
 export function ClinicalForm({
   action,
   initial,
@@ -26,6 +31,7 @@ export function ClinicalForm({
   labInitial,
   doctors,
   gender,
+  collectedDate,
   backHref,
 }: {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
@@ -34,6 +40,8 @@ export function ClinicalForm({
   labInitial: Record<string, LabRowInit>;
   doctors: DoctorOption[];
   gender: Gender;
+  /** Ngày hiến (bước 2), cũng là ngày lấy máu. */
+  collectedDate: string;
   backHref: string;
 }) {
   const [state, formAction] = useActionState(action, {});
@@ -59,18 +67,6 @@ export function ClinicalForm({
       {state.message && <Alert variant="error">{state.message}</Alert>}
       {doctors.length === 0 && (
         <Alert>Chưa có bác sĩ nào trong danh sách. Quản trị viên thêm ở menu &quot;Bác sĩ&quot;.</Alert>
-      )}
-
-      {preTests.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Xét nghiệm trước hiến máu</CardTitle>
-            <CardDescription>Làm tại điểm hiến. Ô để trống được hiểu là chưa có kết quả.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <LabTable tests={preTests} rowInit={labRowInit(state.values, labInitial)} gender={gender} errors={err} />
-          </CardContent>
-        </Card>
       )}
 
       <Card>
@@ -100,87 +96,76 @@ export function ClinicalForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>Nhận định</CardTitle>
+          <CardTitle>Kết luận</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4">
-          <label className="grid cursor-pointer items-center gap-3 rounded-lg border p-3 has-[:checked]:border-primary has-[:checked]:bg-primary/5 sm:grid-cols-[auto_12rem_1fr]">
-            <span className="flex items-center gap-2 text-sm font-medium">
-              <input
-                type="radio"
-                name="assessment"
-                value="PROCEED"
-                defaultChecked={v.assessment === "PROCEED"}
-                className="size-4 accent-[var(--primary)]"
-              />
-              Dự kiến hiến máu
-            </span>
-            <span className="relative">
-              <Input
-                name="plannedVolumeMl"
-                type="number"
-                inputMode="numeric"
-                defaultValue={v.plannedVolumeMl ?? ""}
-                aria-label="Lượng dự kiến hiến (ml)"
-                aria-invalid={inv("plannedVolumeMl")}
-                className="pr-10 tabular-nums"
-              />
-              <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground">ml</span>
-            </span>
-            {err.plannedVolumeMl && <span className="text-xs text-destructive">{err.plannedVolumeMl}</span>}
-          </label>
-          <label className="grid cursor-pointer items-start gap-3 rounded-lg border p-3 has-[:checked]:border-destructive has-[:checked]:bg-destructive/5 sm:grid-cols-[auto_1fr]">
-            <span className="flex h-10 items-center gap-2 text-sm font-medium">
-              <input
-                type="radio"
-                name="assessment"
-                value="DEFER"
-                defaultChecked={v.assessment === "DEFER"}
-                className="size-4 accent-[var(--primary)]"
-              />
-              Ngừng hiến máu
-            </span>
-            <span className="grid gap-1">
-              <Input
-                name="deferReason"
-                defaultValue={v.deferReason ?? ""}
-                placeholder="Lí do ngừng hiến"
-                aria-label="Lí do ngừng hiến"
-                aria-invalid={inv("deferReason")}
-              />
-              {err.deferReason && <span className="text-xs text-destructive">{err.deferReason}</span>}
-            </span>
-          </label>
+          <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Kết luận khám">
+            {DECISIONS.map((o) => (
+              <label
+                key={o.value}
+                className={cn(
+                  "flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm font-medium",
+                  o.value === "DEFER"
+                    ? "has-[:checked]:border-destructive has-[:checked]:bg-destructive/5"
+                    : "has-[:checked]:border-primary has-[:checked]:bg-primary/5",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="decision"
+                  value={o.value}
+                  defaultChecked={v.decision === o.value}
+                  className="size-4 accent-[var(--primary)]"
+                />
+                {o.label}
+              </label>
+            ))}
+          </div>
+          <Field label="Lí do ngừng hiến" htmlFor="deferReason" error={err.deferReason} hint="Bắt buộc khi chọn Ngừng hiến máu">
+            <Input id="deferReason" name="deferReason" defaultValue={v.deferReason ?? ""} aria-invalid={inv("deferReason")} />
+          </Field>
           <div className="grid gap-4 sm:grid-cols-2">{doctorSelect("examinerId", "Người khám")}</div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Lấy máu</CardTitle>
+          <CardTitle>Xét nghiệm trước hiến máu</CardTitle>
+          <CardDescription>Làm tại điểm hiến. Ô để trống được hiểu là chưa có kết quả.</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          <Field label="Thời điểm lấy máu" htmlFor="collectedAt" error={err.collectedAt}>
-            <Input id="collectedAt" name="collectedAt" type="datetime-local" defaultValue={v.collectedAt ?? ""} />
-          </Field>
-          <Field label="Thể tích máu lấy được (ml)" htmlFor="collectedVolumeMl" error={err.collectedVolumeMl}>
+        <CardContent className="grid gap-5">
+          {preTests.length > 0 ? (
+            <LabTable tests={preTests} rowInit={labRowInit(state.values, labInitial)} gender={gender} errors={err} />
+          ) : (
+            <p className="text-sm text-muted-foreground">Danh mục chưa có xét nghiệm nhóm &quot;Trước hiến&quot;.</p>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {doctorSelect("hbTesterId", "Người XN (HST, PLT)")}
+            {doctorSelect("hbvTesterId", "Người XN (HBV)")}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Lấy máu</CardTitle>
+          <CardDescription>Ngày lấy máu: {collectedDate} (ngày hiến ở bước Thông tin hiến).</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-5 sm:grid-cols-2">
+          <Field label="Lượng máu (ml)" htmlFor="volumeMl" error={err.volumeMl}>
             <Input
-              id="collectedVolumeMl"
-              name="collectedVolumeMl"
+              id="volumeMl"
+              name="volumeMl"
               type="number"
               inputMode="numeric"
-              defaultValue={v.collectedVolumeMl ?? ""}
-              aria-invalid={inv("collectedVolumeMl")}
+              defaultValue={v.volumeMl ?? ""}
+              aria-invalid={inv("volumeMl")}
               className="tabular-nums"
             />
           </Field>
           {doctorSelect("collectorId", "Người lấy máu")}
-          <Field
-            label="Theo dõi quá trình tiếp nhận máu"
-            htmlFor="collectionNote"
-            error={err.collectionNote}
-            className="sm:col-span-2 lg:col-span-3"
-          >
-            <Textarea id="collectionNote" name="collectionNote" defaultValue={v.collectionNote ?? ""} />
+          <Field label="Phản ứng" htmlFor="reaction" error={err.reaction} className="sm:col-span-2">
+            <Textarea id="reaction" name="reaction" defaultValue={v.reaction ?? ""} />
           </Field>
         </CardContent>
       </Card>

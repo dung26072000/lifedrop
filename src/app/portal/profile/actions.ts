@@ -15,6 +15,7 @@ export async function updateMyProfile(_: FormState, formData: FormData): Promise
   await db.donor.update({
     where: { id: donor.id },
     data: {
+      cccdIssuedPlace: d.cccdIssuedPlace ?? null,
       phone: d.phone.replace(/^\+84/, "0"),
       email: d.email ?? null,
       address: d.address ?? null,

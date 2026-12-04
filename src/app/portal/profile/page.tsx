@@ -9,6 +9,7 @@ export const metadata = { title: "Hồ sơ" };
 export default async function ProfilePage() {
   const donor = await requireDonor();
   const initial = {
+    cccdIssuedPlace: donor.cccdIssuedPlace ?? "",
     phone: donor.phone,
     email: donor.email ?? "",
     address: donor.address ?? "",

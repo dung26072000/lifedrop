@@ -2,8 +2,8 @@ import Link from "next/link";
 import { Alert, Card, CardContent, CardHeader, CardTitle, PageHeader } from "@/components/ui";
 import { LabResultsTable } from "@/components/donation-view";
 import { db } from "@/lib/db";
-import { formatDate, formatDateTime } from "@/lib/dates";
-import { PAYMENT_LABEL, bloodLabel } from "@/lib/labels";
+import { formatDate } from "@/lib/dates";
+import { PAYMENT_LABEL, bloodLabel, decisionLabel } from "@/lib/labels";
 import { labSummary, testsForDonation } from "@/lib/labs";
 import { ANSWER_LABEL, flaggedAnswers, readQuestionnaire } from "@/lib/questionnaire";
 import { saveConclusion } from "../../actions";
@@ -44,7 +44,7 @@ export default async function ConclusionStep({ params }: { params: Promise<{ id:
       <div className="mb-6 grid gap-4">
         {d.assessment === "DEFER" && (
           <Alert variant="error">
-            Nhận định khi khám: <span className="font-semibold">Ngừng hiến máu</span>
+            Kết luận khám: <span className="font-semibold">Ngừng hiến máu</span>
             {d.deferReason ? ` – ${d.deferReason}` : ""}.
           </Alert>
         )}
@@ -95,7 +95,6 @@ export default async function ConclusionStep({ params }: { params: Promise<{ id:
           <CardContent className="grid gap-1.5 text-sm">
             <p>
               <span className="text-muted-foreground">Hiến:</span> {d.donationType.name}, {formatDate(d.donatedAt)}
-              {d.volumeMl ? `, ${d.volumeMl} ml` : ""}
               {` (${PAYMENT_LABEL[d.payment].toLowerCase()})`}
             </p>
             <p>
@@ -110,24 +109,16 @@ export default async function ConclusionStep({ params }: { params: Promise<{ id:
               <span className="text-muted-foreground">Nhiệt độ:</span> {v(d.temperature, "°C")}
             </p>
             <p>
-              <span className="text-muted-foreground">Nhận định:</span>{" "}
-              {d.assessment === "PROCEED"
-                ? `Dự kiến hiến${d.plannedVolumeMl ? ` ${d.plannedVolumeMl} ml` : ""}`
-                : d.assessment === "DEFER"
-                  ? `Ngừng hiến máu${d.deferReason ? ` (${d.deferReason})` : ""}`
-                  : "—"}
+              <span className="text-muted-foreground">Kết luận khám:</span> {decisionLabel(d) ?? "—"}
             </p>
             <p>
               <span className="text-muted-foreground">Người khám:</span> {examiner ?? "—"}
             </p>
             <p>
               <span className="text-muted-foreground">Lấy máu:</span>{" "}
-              {d.collectedAt || d.collectedVolumeMl
-                ? [d.collectedAt ? formatDateTime(d.collectedAt) : null, d.collectedVolumeMl ? `${d.collectedVolumeMl} ml` : null]
-                    .filter(Boolean)
-                    .join(", ")
-                : "—"}
+              {d.volumeMl ? `${d.volumeMl} ml` : "—"}
               {collector ? ` · ${collector}` : ""}
+              {d.reaction ? ` · Phản ứng: ${d.reaction}` : ""}
             </p>
             {d.generalHealth && (
               <p>

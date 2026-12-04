@@ -45,6 +45,7 @@ const screening = z.enum(["PENDING", "NEGATIVE", "POSITIVE"]);
 export const donorProfileSchema = z.object({
   fullName: z.string().trim().min(2, "Nhập họ tên").max(100),
   cccd: cccdSchema,
+  cccdIssuedPlace: z.preprocess(emptyToUndef, z.string().trim().max(200, "Tối đa 200 ký tự").optional()),
   dob: dateSchema.refine((v) => {
     const y = Number(v.slice(0, 4));
     return y > 1900 && new Date(v) < new Date();
@@ -71,6 +72,7 @@ export type DonorProfileInput = z.infer<typeof donorProfileSchema>;
 
 /** Phần hồ sơ người hiến tự sửa được (không đổi CCCD, ngày sinh, nhóm máu). */
 export const donorSelfEditSchema = donorProfileSchema.pick({
+  cccdIssuedPlace: true,
   phone: true,
   email: true,
   address: true,
@@ -131,7 +133,6 @@ export const donationInfoSchema = z.object({
     "Ngày hiến không được ở tương lai",
   ),
   location: optText,
-  volumeMl: optInt(50, 1000, "Lượng máu"),
   payment: z.enum(["VOLUNTARY", "PAID"], { message: "Chọn hình thức hiến" }),
 });
 
@@ -143,30 +144,28 @@ export const clinicalSchema = z
     pulse: optInt(30, 200, "Mạch"),
     temperature: optFloat(34, 42, "Nhiệt độ"),
     generalHealth: optText,
-    // Nhận định
-    assessment: z.preprocess(emptyToUndef, z.enum(["PROCEED", "DEFER"]).optional()),
-    plannedVolumeMl: optInt(50, 1000, "Lượng dự kiến"),
+    // Kết luận khám: hiến được 350 ml / 250 ml, hoặc ngừng hiến
+    decision: z.preprocess(emptyToUndef, z.enum(["350", "250", "DEFER"]).optional()),
     deferReason: optText,
     examinerId: optId,
-    // Lấy máu
-    collectedAt: z.preprocess(
-      emptyToUndef,
-      z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Thời điểm không hợp lệ").optional(),
-    ),
-    collectedVolumeMl: optInt(10, 1000, "Thể tích lấy được"),
-    collectionNote: optText,
+    // Người làm xét nghiệm trước hiến
+    hbTesterId: optId,
+    hbvTesterId: optId,
+    // Lấy máu (ngày = ngày hiến ở bước 2)
+    volumeMl: optInt(10, 1000, "Lượng máu"),
+    reaction: optText,
     collectorId: optId,
   })
   .refine((d) => !(d.bpSystolic && d.bpDiastolic && d.bpDiastolic >= d.bpSystolic), {
     path: ["bpDiastolic"],
     message: "Huyết áp tâm trương phải nhỏ hơn tâm thu",
   })
-  .refine((d) => d.assessment !== "DEFER" || !!d.deferReason, {
+  .refine((d) => d.decision !== "DEFER" || !!d.deferReason, {
     path: ["deferReason"],
     message: "Ghi lí do ngừng hiến máu",
   });
 
-export const bloodConfirmSchema = z.object({ confirmedBloodGroup: bloodGroup, confirmedRh: rh });
+export const bloodConfirmSchema = z.object({ confirmedBloodGroup: bloodGroup, confirmedRh: rh, resultCopierId: optId });
 
 /** Một ô chỉ số xét nghiệm: rỗng = chưa nhập; chấp nhận dấu phẩy thập phân. */
 export const labNumberSchema = z.preprocess(

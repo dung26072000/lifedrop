@@ -1,5 +1,6 @@
 import type {
   BloodGroup,
+  DonationAssessment,
   DonationPayment,
   DonationStatus,
   Gender,
@@ -46,3 +47,36 @@ export const PAYMENT_LABEL: Record<DonationPayment, string> = {
   VOLUNTARY: "Tự nguyện",
   PAID: "Tính tiền",
 };
+
+/* ---- Kết luận khám (phiếu BM01): hiến được 350 ml / 250 ml, hoặc ngừng hiến ---- */
+
+export type Decision = "350" | "250" | "DEFER";
+
+export const DECISIONS: { value: Decision; label: string }[] = [
+  { value: "350", label: "Hiến máu được 350 ml" },
+  { value: "250", label: "Hiến máu được 250 ml" },
+  { value: "DEFER", label: "Ngừng hiến máu" },
+];
+
+/** Giá trị ô chọn kết luận khám từ dữ liệu đã lưu ("" = chưa chọn). */
+export function decisionOf(d: {
+  assessment: DonationAssessment | null;
+  plannedVolumeMl: number | null;
+}): Decision | "" {
+  if (d.assessment === "DEFER") return "DEFER";
+  if (d.assessment === "PROCEED" && (d.plannedVolumeMl === 350 || d.plannedVolumeMl === 250)) {
+    return String(d.plannedVolumeMl) as Decision;
+  }
+  return "";
+}
+
+/** Nhãn kết luận khám để hiển thị; null khi chưa có. */
+export function decisionLabel(d: {
+  assessment: DonationAssessment | null;
+  plannedVolumeMl: number | null;
+  deferReason?: string | null;
+}): string | null {
+  if (d.assessment === "DEFER") return `Ngừng hiến máu${d.deferReason ? `: ${d.deferReason}` : ""}`;
+  if (d.assessment === "PROCEED") return `Hiến máu được${d.plannedVolumeMl ? ` ${d.plannedVolumeMl} ml` : ""}`;
+  return null;
+}

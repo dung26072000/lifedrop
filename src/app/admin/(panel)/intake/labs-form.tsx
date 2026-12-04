@@ -26,6 +26,9 @@ export function LabsForm({
   initial,
   blood,
   gender,
+  doctors,
+  resultCopierId,
+  enteredBy,
   backHref,
 }: {
   action: (state: FormState, formData: FormData) => Promise<FormState>;
@@ -33,6 +36,10 @@ export function LabsForm({
   initial: Record<string, LabRowInit>;
   blood: { confirmedBloodGroup: string; confirmedRh: string };
   gender: Gender;
+  doctors: { id: string; name: string }[];
+  resultCopierId: string;
+  /** Tên nhân viên sẽ được ghi là "Người nhập máy tính" khi lưu (tài khoản đang đăng nhập). */
+  enteredBy: string;
   backHref: string;
 }) {
   const [state, formAction] = useActionState(action, {});
@@ -83,6 +90,23 @@ export function LabsForm({
           </Card>
         );
       })}
+      <Card>
+        <CardContent className="grid gap-4 pt-5 sm:grid-cols-2">
+          <Field label="Người sao KQ xét nghiệm" htmlFor="resultCopierId">
+            <Select id="resultCopierId" name="resultCopierId" defaultValue={sv ? (sv.resultCopierId ?? "") : resultCopierId}>
+              <option value="">Chọn…</option>
+              {doctors.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Người nhập máy tính" htmlFor="enteredBy" hint="Tự ghi theo tài khoản đang đăng nhập khi lưu">
+            <Input id="enteredBy" value={enteredBy} readOnly disabled />
+          </Field>
+        </CardContent>
+      </Card>
       <StepButtons backHref={backHref} />
     </form>
   );

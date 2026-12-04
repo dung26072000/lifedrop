@@ -28,7 +28,6 @@ export default async function InfoStep({ params }: { params: Promise<{ id: strin
           donationTypeId: d.donationTypeId,
           donatedAt: toDateInput(d.donatedAt),
           location: d.location ?? "",
-          volumeMl: d.volumeMl?.toString() ?? "",
           payment: d.payment,
         }}
         backHref={`/admin/donations/${d.id}`}

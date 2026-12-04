@@ -1,9 +1,10 @@
 import { PageHeader } from "@/components/ui";
 import { db } from "@/lib/db";
-import { toDateTimeInput } from "@/lib/dates";
+import { formatDate } from "@/lib/dates";
 import { testsForDonation } from "@/lib/labs";
 import { saveClinical } from "../../actions";
 import { getEditableDonation } from "../../data";
+import { decisionOf } from "@/lib/labels";
 import { ClinicalForm } from "../../clinical-form";
 import { DonorBanner } from "../../donor-banner";
 import type { LabRowInit } from "../../labs-form";
@@ -16,16 +17,12 @@ const str = (v: unknown) => (v == null ? "" : String(v));
 export default async function ClinicalStep({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { donation: d } = await getEditableDonation(id);
+  const chosen = [d.examinerId, d.collectorId, d.hbTesterId, d.hbvTesterId].filter((x): x is string => !!x);
   const [catalog, doctors] = await Promise.all([
     db.labTest.findMany(),
     // Bác sĩ đang làm việc, cộng người đã chọn ở lượt này (kể cả đã tắt)
     db.doctor.findMany({
-      where: {
-        OR: [
-          { active: true },
-          { id: { in: [d.examinerId, d.collectorId].filter((x): x is string => !!x) } },
-        ],
-      },
+      where: { OR: [{ active: true }, { id: { in: chosen } }] },
       orderBy: { name: "asc" },
       select: { id: true, name: true },
     }),
@@ -47,6 +44,7 @@ export default async function ClinicalStep({ params }: { params: Promise<{ id: s
         labInitial={labInitial}
         doctors={doctors}
         gender={d.donor.gender}
+        collectedDate={formatDate(d.donatedAt)}
         initial={{
           weightKg: str(d.weightKg),
           pulse: str(d.pulse),
@@ -54,13 +52,13 @@ export default async function ClinicalStep({ params }: { params: Promise<{ id: s
           bpDiastolic: str(d.bpDiastolic),
           temperature: str(d.temperature),
           generalHealth: str(d.generalHealth),
-          assessment: d.assessment ?? "",
-          plannedVolumeMl: str(d.plannedVolumeMl),
+          decision: decisionOf(d),
           deferReason: str(d.deferReason),
           examinerId: d.examinerId ?? "",
-          collectedAt: toDateTimeInput(d.collectedAt),
-          collectedVolumeMl: str(d.collectedVolumeMl),
-          collectionNote: str(d.collectionNote),
+          hbTesterId: d.hbTesterId ?? "",
+          hbvTesterId: d.hbvTesterId ?? "",
+          volumeMl: str(d.volumeMl),
+          reaction: str(d.reaction),
           collectorId: d.collectorId ?? "",
         }}
         backHref={`/admin/intake/${d.id}/questionnaire`}

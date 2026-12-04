@@ -42,6 +42,12 @@ export function DonorFields({
               required
             />
           </Field>
+          {/* Form đăng ký chỉ có nhóm identity: nơi cấp bổ sung sau ở Hồ sơ / phiếu đăng ký. */}
+          {show.extra && (
+            <Field label="Nơi cấp CCCD" htmlFor="cccdIssuedPlace" error={err("cccdIssuedPlace")}>
+              <Input id="cccdIssuedPlace" name="cccdIssuedPlace" defaultValue={v("cccdIssuedPlace")} maxLength={200} />
+            </Field>
+          )}
           <Field label="Ngày sinh" htmlFor="dob" error={err("dob")} required>
             <Input id="dob" name="dob" type="date" defaultValue={v("dob")} aria-invalid={inv("dob")} required />
           </Field>
@@ -129,10 +135,16 @@ export function DonorFields({
       {show.extra && (
         <fieldset className="grid gap-4 sm:grid-cols-2">
           <legend className="mb-3 text-sm font-semibold text-muted-foreground">Khác</legend>
+          {/* Người hiến tự sửa nơi cấp CCCD ở trang Hồ sơ (không có nhóm identity). */}
+          {!show.identity && (
+            <Field label="Nơi cấp CCCD" htmlFor="cccdIssuedPlace" error={err("cccdIssuedPlace")} className="sm:col-span-2">
+              <Input id="cccdIssuedPlace" name="cccdIssuedPlace" defaultValue={v("cccdIssuedPlace")} maxLength={200} />
+            </Field>
+          )}
           <Field label="Nghề nghiệp" htmlFor="occupation" error={err("occupation")}>
             <Input id="occupation" name="occupation" defaultValue={v("occupation")} />
           </Field>
-          <Field label="Đơn vị / Trường" htmlFor="workplace" error={err("workplace")}>
+          <Field label="Cơ quan / Trường, lớp" htmlFor="workplace" error={err("workplace")}>
             <Input id="workplace" name="workplace" defaultValue={v("workplace")} />
           </Field>
           {/* Số GCNHMTN do nhân viên nhập: chỉ có ở form có nhóm máu (form của nhân viên). */}

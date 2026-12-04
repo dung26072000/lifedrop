@@ -3,7 +3,6 @@
 import type { Gender } from "@prisma/client";
 import { useActionState } from "react";
 import { Alert, Card, CardContent, CardDescription, CardHeader, CardTitle, Field, Input } from "@/components/ui";
-import { DonorFields } from "@/components/donor-fields";
 import { QuestionnaireFields } from "@/components/questionnaire-fields";
 import { SubmitButton } from "@/components/submit-button";
 import { formKey } from "@/lib/form";
@@ -29,20 +28,35 @@ export function MyQuestionnaireForm({
 
       <Card>
         <CardHeader>
-          <CardTitle>Thông tin liên hệ</CardTitle>
+          <CardTitle>Thông tin cá nhân</CardTitle>
           <CardDescription>Kiểm tra và cập nhật nếu có thay đổi. Thông tin này được lưu vào hồ sơ của bạn.</CardDescription>
         </CardHeader>
-        <CardContent>
-          <DonorFields values={v} errors={err} show={{ contact: true }} />
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {/* Nghề nghiệp và đơn vị cũng in trên phiếu */}
-            <Field label="Nghề nghiệp" htmlFor="occupation" error={err.occupation}>
-              <Input id="occupation" name="occupation" defaultValue={v.occupation ?? ""} />
-            </Field>
-            <Field label="Đơn vị / Trường" htmlFor="workplace" error={err.workplace}>
-              <Input id="workplace" name="workplace" defaultValue={v.workplace ?? ""} />
-            </Field>
-          </div>
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          {/* Đúng các ô của phiếu BM01 mà người hiến tự ghi */}
+          <Field label="Nghề nghiệp" htmlFor="occupation" error={err.occupation}>
+            <Input id="occupation" name="occupation" defaultValue={v.occupation ?? ""} />
+          </Field>
+          <Field label="Cơ quan / Trường, lớp" htmlFor="workplace" error={err.workplace}>
+            <Input id="workplace" name="workplace" defaultValue={v.workplace ?? ""} />
+          </Field>
+          <Field label="Địa chỉ thường trú" htmlFor="address" error={err.address} className="sm:col-span-2">
+            <Input id="address" name="address" defaultValue={v.address ?? ""} />
+          </Field>
+          <Field
+            label="Địa chỉ liên lạc"
+            htmlFor="contactAddress"
+            error={err.contactAddress}
+            hint="Bỏ trống nếu giống địa chỉ thường trú"
+            className="sm:col-span-2"
+          >
+            <Input id="contactAddress" name="contactAddress" defaultValue={v.contactAddress ?? ""} />
+          </Field>
+          <Field label="Số điện thoại liên hệ" htmlFor="phone" error={err.phone} required>
+            <Input id="phone" name="phone" type="tel" defaultValue={v.phone ?? ""} aria-invalid={err.phone ? true : undefined} required />
+          </Field>
+          <Field label="Nơi cấp CCCD" htmlFor="cccdIssuedPlace" error={err.cccdIssuedPlace}>
+            <Input id="cccdIssuedPlace" name="cccdIssuedPlace" defaultValue={v.cccdIssuedPlace ?? ""} maxLength={200} />
+          </Field>
         </CardContent>
       </Card>
 

@@ -44,6 +44,7 @@ export default async function DonorDetailPage({
 
   const info: [string, React.ReactNode][] = [
     ["CCCD", donor.cccd],
+    ...(donor.cccdIssuedPlace ? ([["Nơi cấp CCCD", donor.cccdIssuedPlace]] as [string, React.ReactNode][]) : []),
     ["Ngày sinh", `${formatDate(donor.dob)} (${ageFromDob(donor.dob)} tuổi)`],
     ["Giới tính", GENDER_LABEL[donor.gender]],
     [

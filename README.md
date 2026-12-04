@@ -21,15 +21,14 @@ npm run dev                   # http://localhost:3100
 Chia 6 bước. Mỗi bước bấm **Lưu và tiếp tục** hoặc **Lưu và thoát**, dữ liệu được lưu ngay.
 
 1. **Người hiến**: gõ CCCD. Có hồ sơ thì chọn; chưa có thì tạo nhanh ngay trên trang.
-2. **Thông tin hiến**: loại hiến, ngày, địa điểm, lượng máu, hình thức hiến (Tự nguyện / Tính tiền). Lưu bước này là tạo lượt hiến (trạng thái chờ duyệt).
-3. **Phiếu đăng ký**: các câu hỏi Có/Không theo phiếu đăng ký hiến máu. Nếu người hiến đã điền online thì phiếu được gắn sẵn; nếu chưa thì nhân viên gõ lại từ phiếu giấy. Câu trả lời cần chú ý được tô vàng.
-4. **Khám lâm sàng** (khung "Dành cho cán bộ y tế" của phiếu):
-   - xét nghiệm trước hiến (nhóm "Trước hiến": Hb/HST, HBsAg test nhanh/HBV)
-   - cân nặng, mạch, huyết áp, nhiệt độ, tình trạng lâm sàng
-   - nhận định: dự kiến hiến … ml, hoặc ngừng hiến (bắt buộc ghi lí do)
-   - người khám
-   - lấy máu: thời điểm, thể tích lấy được, theo dõi, người lấy máu
-5. **Xét nghiệm**: nhóm máu xác nhận và các xét nghiệm Huyết học, Sàng lọc sau hiến. Mỗi xét nghiệm có thể có:
+2. **Thông tin hiến**: loại hiến, ngày hiến (cũng là ngày lấy máu), địa điểm, hình thức hiến (Tự nguyện / Tính tiền). Lưu bước này là tạo lượt hiến (trạng thái chờ duyệt).
+3. **Phiếu đăng ký** (khung "Dành cho người hiến máu" của phiếu BM01): câu ①–⑦ Có/Không. Nếu người hiến đã điền online thì phiếu được gắn sẵn; nếu chưa thì nhân viên gõ lại từ phiếu giấy. Mọi câu trả lời **Có** đều được tô vàng cần bác sĩ chú ý.
+4. **Khám lâm sàng** (khung "Dành cho cán bộ y tế", theo thứ tự trên phiếu):
+   - khám lâm sàng: cân nặng, mạch, huyết áp, nhiệt độ, tình trạng lâm sàng
+   - kết luận: **Hiến máu được 350 ml / 250 ml**, hoặc **Ngừng hiến** (bắt buộc ghi lí do); người khám
+   - xét nghiệm trước hiến (nhóm "Trước hiến": HST/Hb, PLT, HBV/HBsAg test nhanh); **Người XN (HST, PLT)**, **Người XN (HBV)**
+   - lấy máu: lượng máu (ml), phản ứng, người lấy máu
+5. **Xét nghiệm** (xét nghiệm sau hiến máu): nhóm máu ABO, Rh(D) và các xét nghiệm sàng lọc (HBV, HCV, HIV, Giang mai, Sốt rét); **Người sao KQ xét nghiệm** (chọn từ danh sách); **Người nhập máy tính** tự ghi theo tài khoản lưu bước này. Mỗi xét nghiệm có thể có:
    - chỉ số (kèm đơn vị, khoảng tham chiếu; cờ Cao/Thấp tự tính theo giới tính);
    - kết luận Âm/Dương tính (nhân viên chọn tay);
    - ghi chú.
@@ -39,31 +38,42 @@ Chia 6 bước. Mỗi bước bấm **Lưu và tiếp tục** hoặc **Lưu và 
 
 Lượt đang nhập dở hiện ở cột "Đang nhập dở" của trang Nhập lượt hiến và có nút "Nhập tiếp" ở trang chi tiết lượt hiến.
 
-## Phiếu đăng ký hiến máu
+## Phiếu đăng ký hiến máu (mẫu BM01 QTKT-HH)
 
-- **Người hiến** điền phiếu trước mỗi lần đi hiến ở menu "Phiếu đăng ký hiến máu" (`/portal/questionnaire`): kiểm tra thông tin liên hệ, trả lời các câu hỏi Có/Không, tích ô cam kết. Phiếu được sửa tới khi nhân viên tiếp nhận.
+Ai nhập phần nào:
+
+| Phần trên phiếu | Người nhập |
+|---|---|
+| Họ tên, ngày sinh, giới, số CCCD | Nhân viên (người hiến chỉ xem) |
+| Nghề nghiệp, cơ quan/trường lớp, địa chỉ thường trú, địa chỉ liên lạc, SĐT, nơi cấp CCCD | Người hiến (online) hoặc nhân viên |
+| Câu hỏi ①–⑦ (⑦ chỉ cho nữ) + cam kết | Người hiến (online); chưa điền online thì nhân viên gõ lại từ giấy ở bước 3 |
+| Khung "Dành cho cán bộ y tế": khám, kết luận 350/250 ml, XN trước hiến, lấy máu, XN sau hiến, người sao KQ | Nhân viên (bước 4, 5) |
+| Bác sĩ kết luận, đủ/không đủ điều kiện | Nhân viên (bước 6) |
+
+- **Người hiến** điền phiếu trước mỗi lần đi hiến ở menu "Phiếu đăng ký hiến máu" (`/portal/questionnaire`): kiểm tra thông tin cá nhân, trả lời các câu hỏi Có/Không, tích ô cam kết. Phiếu được sửa tới khi nhân viên tiếp nhận. Email và điện thoại bàn sửa ở trang Hồ sơ.
 - **Nhân viên** thấy "Đã điền phiếu online" ở bước 1; lưu bước 2 thì phiếu tự gắn vào lượt hiến.
-- **In phiếu** (khổ A4, giống phiếu giấy, đầu phiếu "Sở Y tế thành phố Bắc Ninh / Bệnh viện Đa khoa Bắc Ninh số 1"):
+- **In phiếu** (khổ A4 theo bố cục BM01, đầu phiếu "Sở Y tế thành phố Bắc Ninh / Bệnh viện Đa khoa Bắc Ninh số 1", mã vạch Code 128 là số CCCD, cuối phiếu có cuống "Phiếu hiến máu tình nguyện" để cắt rời):
   - phiếu trắng: `/admin/print/questionnaire` (nút "In phiếu trắng" ở Nhập lượt hiến và Người hiến)
   - phiếu điền sẵn: `?donorId=` hoặc `?donationId=` (nút ở bước 1, bước 3, hồ sơ người hiến, chi tiết lượt hiến); in kèm các ô đã tích nếu người hiến đã điền online.
 - Đầu phiếu và câu hỏi nằm trong `src/lib/questionnaire.ts`.
-- Hồ sơ có thêm: địa chỉ thường trú, địa chỉ liên lạc, điện thoại bàn, số GCNHMTN (chỉ nhân viên nhập).
+- Hồ sơ có thêm: nơi cấp CCCD, địa chỉ thường trú, địa chỉ liên lạc, điện thoại bàn, số GCNHMTN (chỉ nhân viên nhập).
+- Đổi sang mẫu BM01 (migration `20261204020435_bm01_form`) đã xoá các phiếu điền theo mẫu cũ.
 
 ## Bác sĩ (menu "Bác sĩ", `/admin/doctors`, chỉ ADMIN)
 
 - Admin thêm, sửa tên, bật/tắt bác sĩ. Bác sĩ đã tắt không hiện trong danh sách chọn ở lượt mới; lượt cũ vẫn giữ tên.
-- Dùng để chọn người khám, người lấy máu (bước 4) và bác sĩ kết luận (bước 6).
+- Dùng để chọn người khám, người XN trước hiến, người lấy máu (bước 4), người sao KQ xét nghiệm (bước 5) và bác sĩ kết luận (bước 6).
 - Tên bác sĩ kết luận, người khám và người lấy máu hiện trên trang kết quả, cả với người hiến.
 - Phiếu in theo lượt hiến điền sẵn khung "Dành cho cán bộ y tế".
 
 ## Danh mục xét nghiệm (menu "Xét nghiệm", chỉ ADMIN)
 
-Seed sẵn:
-- **Trước hiến**: Hb, HBsAg test nhanh
-- **Huyết học**: RBC, WBC, PLT, Hct
+Seed sẵn theo phiếu BM01:
+- **Trước hiến**: Hb (HST), PLT, HBsAg test nhanh (HBV)
 - **Sàng lọc sau hiến**:
   - HIV Ag/Ab, HBsAg, Anti-HCV, Giang mai: chỉ số S/CO và Âm/Dương
-  - Sốt rét, NAT, Kháng thể bất thường: chỉ Âm/Dương
+  - Sốt rét: chỉ Âm/Dương
+- Có sẵn nhưng **đã tắt** (không có trên phiếu, admin bật lại được): RBC, WBC, Hct, NAT, Kháng thể bất thường
 
 Admin thêm/sửa tên, nhóm, kiểu kết quả, đơn vị, khoảng tham chiếu (chung và riêng cho nữ), thứ tự, và bật/tắt từng xét nghiệm. Xét nghiệm tắt không hiện ở lượt hiến mới; lượt cũ vẫn giữ kết quả.
 

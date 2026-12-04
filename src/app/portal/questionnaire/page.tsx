@@ -1,7 +1,7 @@
 import { Alert, Card, CardContent, PageHeader } from "@/components/ui";
 import { db } from "@/lib/db";
 import { ageFromDob, formatDate, formatDateTime } from "@/lib/dates";
-import { GENDER_LABEL, bloodLabel } from "@/lib/labels";
+import { GENDER_LABEL } from "@/lib/labels";
 import { FORM_HEADER, questionnaireFormValues, readQuestionnaire } from "@/lib/questionnaire";
 import { requireDonor } from "@/lib/session";
 import { MyQuestionnaireForm } from "./form";
@@ -22,10 +22,9 @@ export default async function MyQuestionnairePage({
   });
   const initial = {
     phone: donor.phone,
-    email: donor.email ?? "",
+    cccdIssuedPlace: donor.cccdIssuedPlace ?? "",
     address: donor.address ?? "",
     contactAddress: donor.contactAddress ?? "",
-    landline: donor.landline ?? "",
     occupation: donor.occupation ?? "",
     workplace: donor.workplace ?? "",
     ...questionnaireFormValues(pending ? readQuestionnaire(pending) : null),
@@ -54,12 +53,10 @@ export default async function MyQuestionnairePage({
             {FORM_HEADER.unit}
           </p>
           {[
-            ["Họ tên", donor.fullName],
-            ["CCCD", donor.cccd],
-            ["Sinh ngày", `${formatDate(donor.dob)} (${ageFromDob(donor.dob)} tuổi)`],
-            ["Giới tính", GENDER_LABEL[donor.gender]],
-            ["Nhóm máu", bloodLabel(donor.bloodGroup, donor.rh)],
-            ...(donor.certificateNo ? [["Số GCNHMTN", donor.certificateNo]] : []),
+            ["Họ và tên", donor.fullName],
+            ["Ngày sinh", `${formatDate(donor.dob)} (${ageFromDob(donor.dob)} tuổi)`],
+            ["Giới", GENDER_LABEL[donor.gender]],
+            ["Số CCCD", donor.cccd],
           ].map(([k, v]) => (
             <p key={k}>
               <span className="text-muted-foreground">{k}:</span> <span className="font-medium">{v}</span>

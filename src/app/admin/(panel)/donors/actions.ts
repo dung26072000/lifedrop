@@ -13,6 +13,7 @@ function toData(d: DonorProfileInput) {
   return {
     fullName: d.fullName,
     cccd: d.cccd,
+    cccdIssuedPlace: d.cccdIssuedPlace ?? null,
     dob: parseDateInput(d.dob),
     gender: d.gender,
     bloodGroup: d.bloodGroup ?? null,

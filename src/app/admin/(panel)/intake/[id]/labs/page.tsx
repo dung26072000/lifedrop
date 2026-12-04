@@ -11,8 +11,15 @@ export const metadata = { title: "Nhập lượt hiến: Xét nghiệm" };
 
 export default async function LabsStep({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { donation: d } = await getEditableDonation(id);
-  const catalog = await db.labTest.findMany();
+  const { staff, donation: d } = await getEditableDonation(id);
+  const [catalog, doctors] = await Promise.all([
+    db.labTest.findMany(),
+    db.doctor.findMany({
+      where: { OR: [{ active: true }, ...(d.resultCopierId ? [{ id: d.resultCopierId }] : [])] },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    }),
+  ]);
   const tests = testsForDonation(catalog, d.labResults);
   const summary = labSummary(tests, d.labResults, d.donor.gender);
 
@@ -39,6 +46,9 @@ export default async function LabsStep({ params }: { params: Promise<{ id: strin
         initial={initial}
         blood={{ confirmedBloodGroup: d.confirmedBloodGroup ?? d.donor.bloodGroup ?? "", confirmedRh: d.confirmedRh ?? d.donor.rh ?? "" }}
         gender={d.donor.gender}
+        doctors={doctors}
+        resultCopierId={d.resultCopierId ?? ""}
+        enteredBy={staff.name}
         backHref={`/admin/intake/${d.id}/clinical`}
       />
     </>

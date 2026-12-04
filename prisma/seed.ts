@@ -26,21 +26,22 @@ async function main() {
   ]) {
     await prisma.donationType.upsert({ where: { name: t.name }, update: {}, create: t });
   }
-  // Danh mục xét nghiệm mặc định (admin chỉnh được trong trang Xét nghiệm)
+  // Danh mục xét nghiệm mặc định theo phiếu BM01 (admin chỉnh được trong trang Xét nghiệm).
+  // Các xét nghiệm không có trên phiếu được tạo sẵn nhưng tắt.
   const tests = [
     { code: "HB", name: "Hemoglobin (Hb)", group: "PRE_DONATION", resultType: "NUMERIC", unit: "g/L", refLow: 130, refLowFemale: 120 },
+    { code: "PLT", name: "Tiểu cầu (PLT)", group: "PRE_DONATION", resultType: "NUMERIC", unit: "G/L", refLow: 150, refHigh: 450 },
     { code: "HBSAG_RAPID", name: "HBsAg test nhanh", group: "PRE_DONATION", resultType: "QUALITATIVE" },
-    { code: "RBC", name: "Hồng cầu (RBC)", group: "HEMATOLOGY", resultType: "NUMERIC", unit: "T/L", refLow: 3.8, refHigh: 5.8 },
-    { code: "WBC", name: "Bạch cầu (WBC)", group: "HEMATOLOGY", resultType: "NUMERIC", unit: "G/L", refLow: 4, refHigh: 10 },
-    { code: "PLT", name: "Tiểu cầu (PLT)", group: "HEMATOLOGY", resultType: "NUMERIC", unit: "G/L", refLow: 150, refHigh: 450 },
-    { code: "HCT", name: "Hematocrit (Hct)", group: "HEMATOLOGY", resultType: "NUMERIC", unit: "%", refLow: 36, refHigh: 50 },
+    { code: "RBC", name: "Hồng cầu (RBC)", group: "HEMATOLOGY", resultType: "NUMERIC", unit: "T/L", refLow: 3.8, refHigh: 5.8, active: false },
+    { code: "WBC", name: "Bạch cầu (WBC)", group: "HEMATOLOGY", resultType: "NUMERIC", unit: "G/L", refLow: 4, refHigh: 10, active: false },
+    { code: "HCT", name: "Hematocrit (Hct)", group: "HEMATOLOGY", resultType: "NUMERIC", unit: "%", refLow: 36, refHigh: 50, active: false },
     { code: "HIV", name: "HIV Ag/Ab", group: "SCREENING", resultType: "BOTH", unit: "S/CO", refHigh: 0.99 },
     { code: "HBSAG", name: "HBsAg", group: "SCREENING", resultType: "BOTH", unit: "S/CO", refHigh: 0.99 },
     { code: "HCV", name: "Anti-HCV", group: "SCREENING", resultType: "BOTH", unit: "S/CO", refHigh: 0.99 },
     { code: "SYPHILIS", name: "Giang mai (TPHA)", group: "SCREENING", resultType: "BOTH", unit: "S/CO", refHigh: 0.99 },
     { code: "MALARIA", name: "Sốt rét", group: "SCREENING", resultType: "QUALITATIVE" },
-    { code: "NAT", name: "NAT (HIV/HBV/HCV)", group: "SCREENING", resultType: "QUALITATIVE" },
-    { code: "ANTIBODY", name: "Kháng thể bất thường", group: "SCREENING", resultType: "QUALITATIVE" },
+    { code: "NAT", name: "NAT (HIV/HBV/HCV)", group: "SCREENING", resultType: "QUALITATIVE", active: false },
+    { code: "ANTIBODY", name: "Kháng thể bất thường", group: "SCREENING", resultType: "QUALITATIVE", active: false },
   ] as const;
   for (const [i, t] of tests.entries()) {
     await prisma.labTest.upsert({ where: { code: t.code }, update: {}, create: { ...t, sortOrder: (i + 1) * 10 } });

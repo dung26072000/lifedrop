@@ -17,6 +17,7 @@ export default async function EditDonorPage({ params }: { params: Promise<{ id: 
   const initial: Record<string, string> = {
     fullName: donor.fullName,
     cccd: donor.cccd,
+    cccdIssuedPlace: donor.cccdIssuedPlace ?? "",
     dob: toDateInput(donor.dob),
     gender: donor.gender,
     bloodGroup: donor.bloodGroup ?? "",

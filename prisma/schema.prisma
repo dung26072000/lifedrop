@@ -83,33 +83,36 @@ model StaffUser {
   publishedDonations Donation[]           @relation("DonationPublishedBy")
   updatedDonations   Donation[]           @relation("DonationUpdatedBy")
   questionnaires     DonorQuestionnaire[] @relation("QuestionnaireCreatedBy")
+  labsEntered        Donation[]           @relation("DonationLabsEnteredBy")
 }
 
 model Donor {
-  id             String      @id @default(cuid())
-  fullName       String
-  cccd           String      @unique
-  dob            DateTime    @db.Date
-  gender         Gender
-  bloodGroup     BloodGroup?
-  rh             RhFactor?
-  phone          String
-  email          String?
+  id              String      @id @default(cuid())
+  fullName        String
+  cccd            String      @unique
+  // Nơi cấp CCCD
+  cccdIssuedPlace String?
+  dob             DateTime    @db.Date
+  gender          Gender
+  bloodGroup      BloodGroup?
+  rh              RhFactor?
+  phone           String
+  email           String?
   // Địa chỉ thường trú
-  address        String?
-  contactAddress String?
-  landline       String?
+  address         String?
+  contactAddress  String?
+  landline        String?
   // Số giấy chứng nhận hiến máu tình nguyện (GCNHMTN)
-  certificateNo  String?
-  occupation     String?
-  workplace      String?
-  medicalHistory String?
+  certificateNo   String?
+  occupation      String?
+  workplace       String?
+  medicalHistory  String?
   // Nhóm máu hiếm / đặc biệt (nhân viên tích tay, ghi rõ loại)
-  rareBlood      Boolean     @default(false)
-  rareBloodNote  String?
-  passwordHash   String?
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  rareBlood       Boolean     @default(false)
+  rareBloodNote   String?
+  passwordHash    String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
   createdByStaffId String?
   createdByStaff   StaffUser? @relation("DonorCreatedBy", fields: [createdByStaffId], references: [id])
@@ -131,9 +134,12 @@ model Doctor {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  examined  Donation[] @relation("DonationExaminer")
-  collected Donation[] @relation("DonationCollector")
-  concluded Donation[] @relation("DonationDoctor")
+  examined      Donation[] @relation("DonationExaminer")
+  collected     Donation[] @relation("DonationCollector")
+  concluded     Donation[] @relation("DonationDoctor")
+  hbTested      Donation[] @relation("DonationHbTester")
+  hbvTested     Donation[] @relation("DonationHbvTester")
+  resultsCopied Donation[] @relation("DonationResultCopier")
 }
 
 model DonationType {
@@ -153,9 +159,10 @@ model Donation {
   donationTypeId String
   donationType   DonationType @relation(fields: [donationTypeId], references: [id])
 
-  // Thông tin hiến
+  // Thông tin hiến. donatedAt cũng là ngày lấy máu.
   donatedAt DateTime        @db.Date
   location  String?
+  // Lượng máu lấy được (nhập ở mục Lấy máu, bước Khám lâm sàng)
   volumeMl  Int?
   // Hình thức hiến: tự nguyện hay tính tiền
   payment   DonationPayment @default(VOLUNTARY)
@@ -168,19 +175,29 @@ model Donation {
   temperature   Float?
   generalHealth String?
 
-  // Nhận định (khung "Dành cho cán bộ y tế")
+  // Kết luận khám (khung "Dành cho cán bộ y tế"): hiến được 350/250 ml (plannedVolumeMl) hoặc ngừng hiến
   assessment      DonationAssessment?
   plannedVolumeMl Int?
   deferReason     String?
   examinerId      String?
   examiner        Doctor?             @relation("DonationExaminer", fields: [examinerId], references: [id])
 
-  // Lấy máu
-  collectedAt       DateTime?
-  collectedVolumeMl Int?
-  collectionNote    String?
-  collectorId       String?
-  collector         Doctor?   @relation("DonationCollector", fields: [collectorId], references: [id])
+  // Xét nghiệm trước hiến: người XN (HST, PLT) và người XN (HBV)
+  hbTesterId  String?
+  hbTester    Doctor? @relation("DonationHbTester", fields: [hbTesterId], references: [id])
+  hbvTesterId String?
+  hbvTester   Doctor? @relation("DonationHbvTester", fields: [hbvTesterId], references: [id])
+
+  // Lấy máu (ngày = donatedAt, lượng = volumeMl)
+  reaction    String?
+  collectorId String?
+  collector   Doctor? @relation("DonationCollector", fields: [collectorId], references: [id])
+
+  // Xét nghiệm sau hiến: người sao kết quả; người nhập máy tính = tài khoản lưu bước Xét nghiệm
+  resultCopierId  String?
+  resultCopier    Doctor?    @relation("DonationResultCopier", fields: [resultCopierId], references: [id])
+  labsEnteredById String?
+  labsEnteredBy   StaffUser? @relation("DonationLabsEnteredBy", fields: [labsEnteredById], references: [id])
 
   // Nhóm máu xác nhận (bước Xét nghiệm, nhóm Trước hiến)
   confirmedBloodGroup BloodGroup?

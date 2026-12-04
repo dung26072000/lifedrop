@@ -108,6 +108,7 @@ export async function quickCreateDonor(_: FormState, formData: FormData): Promis
       data: {
         fullName: d.fullName,
         cccd: d.cccd,
+        cccdIssuedPlace: d.cccdIssuedPlace ?? null,
         dob: parseDateInput(d.dob),
         gender: d.gender,
         bloodGroup: d.bloodGroup ?? null,
@@ -157,7 +158,6 @@ export async function saveInfo(
     donatedAt,
     nextEligibleDate: calcNextEligibleDate(donatedAt, type.intervalDays),
     location: parsed.data.location ?? null,
-    volumeMl: parsed.data.volumeMl ?? null,
     payment: parsed.data.payment,
   };
 
@@ -251,8 +251,9 @@ export async function saveClinical(id: string, _: FormState, formData: FormData)
     };
   }
   const d = parsed.data;
-  const doctors = await validDoctorIds([d.examinerId, d.collectorId]);
-  const proceed = d.assessment === "PROCEED";
+  const doctors = await validDoctorIds([d.examinerId, d.collectorId, d.hbTesterId, d.hbvTesterId]);
+  const doc = (x: string | undefined) => (x && doctors.has(x) ? x : null);
+  const defer = d.decision === "DEFER";
   await db.$transaction([
     ...labs.ops,
     db.donation.update({
@@ -264,14 +265,15 @@ export async function saveClinical(id: string, _: FormState, formData: FormData)
         pulse: d.pulse ?? null,
         temperature: d.temperature ?? null,
         generalHealth: d.generalHealth ?? null,
-        assessment: d.assessment ?? null,
-        plannedVolumeMl: proceed ? (d.plannedVolumeMl ?? null) : null,
-        deferReason: d.assessment === "DEFER" ? (d.deferReason ?? null) : null,
-        examinerId: d.examinerId && doctors.has(d.examinerId) ? d.examinerId : null,
-        collectedAt: d.collectedAt ? new Date(d.collectedAt) : null,
-        collectedVolumeMl: d.collectedVolumeMl ?? null,
-        collectionNote: d.collectionNote ?? null,
-        collectorId: d.collectorId && doctors.has(d.collectorId) ? d.collectorId : null,
+        assessment: d.decision ? (defer ? "DEFER" : "PROCEED") : null,
+        plannedVolumeMl: d.decision && !defer ? Number(d.decision) : null,
+        deferReason: defer ? (d.deferReason ?? null) : null,
+        examinerId: doc(d.examinerId),
+        hbTesterId: doc(d.hbTesterId),
+        hbvTesterId: doc(d.hbvTesterId),
+        volumeMl: d.volumeMl ?? null,
+        reaction: d.reaction ?? null,
+        collectorId: doc(d.collectorId),
         currentStep: Math.max(loaded.donation.currentStep, 4),
         updatedById: loaded.staff.id,
       },
@@ -296,6 +298,7 @@ export async function saveLabs(id: string, _: FormState, formData: FormData): Pr
     return { errors: labs.errors, values: safeValues(formData), message: "Có chỉ số không hợp lệ, vui lòng kiểm tra lại." };
   }
 
+  const copier = await validDoctorIds([blood.data.resultCopierId]);
   await db.$transaction([
     ...labs.ops,
     db.donation.update({
@@ -303,6 +306,9 @@ export async function saveLabs(id: string, _: FormState, formData: FormData): Pr
       data: {
         confirmedBloodGroup: blood.data.confirmedBloodGroup ?? null,
         confirmedRh: blood.data.confirmedRh ?? null,
+        resultCopierId: blood.data.resultCopierId && copier.has(blood.data.resultCopierId) ? blood.data.resultCopierId : null,
+        // Người nhập máy tính = tài khoản lưu bước này
+        labsEnteredById: loaded.staff.id,
         currentStep: Math.max(loaded.donation.currentStep, 5),
         updatedById: loaded.staff.id,
       },

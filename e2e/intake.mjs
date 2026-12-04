@@ -114,7 +114,7 @@ try {
   await staff.selectOption("#donationTypeId", { label: "Máu toàn phần (120 ngày)" });
   await staff.fill("#donatedAt", "2026-11-25");
   await staff.fill("#location", "Điểm hiến E2E");
-  await staff.fill("#volumeMl", "350");
+  check("Bước 2 không còn ô Lượng máu (chuyển sang mục Lấy máu)", (await staff.locator("#volumeMl").count()) === 0);
   await staff.check("input[name=payment][value=PAID]");
   check("Xem trước ngày hiến lại 25/03/2027", (await staff.locator("text=25/03/2027").count()) > 0);
   await staff.click("button:has-text('Lưu và tiếp tục')");
@@ -124,25 +124,28 @@ try {
 
   // Bước 3: phiếu giấy (người hiến chưa điền online)
   check("Bước 3 báo chưa điền phiếu online", (await staff.locator("text=chưa điền phiếu online").count()) > 0);
-  check("Người hiến nữ: có mục câu hỏi dành cho phụ nữ", (await staff.locator("[data-question=q7a]").count()) === 1);
+  check("Người hiến nữ: có mục câu hỏi dành cho phụ nữ", (await staff.locator("[data-question=q7]").count()) === 1);
+  check("Phiếu theo BM01: có câu ⑥ trợ cấp tàn tật / chất độc da cam", (await staff.locator("[data-question=q6]").count()) === 1);
   await staff.click("button:has-text('Lưu và tiếp tục')");
   await staff.waitForSelector("text=Còn câu hỏi chưa chọn Có hoặc Không");
   check("Phiếu thiếu câu trả lời → báo lỗi", (await staff.locator("text=Chọn Có hoặc Không").count()) > 0);
-  await answerAll(staff, ["q1", "q8"]);
+  await answerAll(staff, ["q1"]);
   await staff.click("button:has-text('Lưu và tiếp tục')");
   await staff.waitForURL(/\/clinical$/);
   check("Nhập phiếu giấy xong → sang Khám lâm sàng", true);
 
   // Bước 4: xét nghiệm trước hiến + khám + nhận định + lấy máu
   const hb = row(staff, "Hemoglobin (Hb)");
-  check("Bước 4 có xét nghiệm trước hiến (Hb, HBsAg test nhanh)", (await hb.count()) === 1 && (await row(staff, "HBsAg test nhanh").count()) === 1);
+  check("Bước 4 có xét nghiệm trước hiến (Hb, PLT, HBsAg test nhanh)",
+    (await hb.count()) === 1 && (await row(staff, "Tiểu cầu (PLT)").count()) === 1 && (await row(staff, "HBsAg test nhanh").count()) === 1);
+  await row(staff, "Tiểu cầu (PLT)").locator("input[name^=num_]").fill("250");
   check("Tham chiếu Hb cho nữ là ≥ 120", (await hb.innerText()).includes("≥ 120"));
   await hb.locator("input[name^=num_]").fill("110");
   check("Hb 110 → cờ Thấp ngay khi gõ", (await hb.locator("text=Thấp").count()) > 0);
   await row(staff, "HBsAg test nhanh").locator("label:has-text('Âm tính')").click();
   const examinerOpts = await staff.locator("#examinerId option").allInnerTexts();
   check("Danh sách người khám có bác sĩ đang làm, không có bác sĩ đã tắt", examinerOpts.includes(doctorName) && !examinerOpts.includes(doctorOff));
-  await staff.check("input[name=assessment][value=DEFER]");
+  await staff.check("input[name=decision][value=DEFER]");
   await staff.fill("#weightKg", "52");
   await staff.fill("#pulse", "80");
   await staff.fill("#bpSystolic", "110");
@@ -154,13 +157,14 @@ try {
   check("Ngừng hiến máu mà không ghi lí do → báo lỗi", (await staff.locator("text=Ghi lí do ngừng hiến máu").count()) > 0);
   check("Lỗi không làm mất Hb đã gõ", (await row(staff, "Hemoglobin (Hb)").locator("input[name^=num_]").inputValue()) === "110");
   await staff.fill("#bpDiastolic", "70");
-  await staff.check("input[name=assessment][value=PROCEED]");
-  await staff.fill("input[name=plannedVolumeMl]", "350");
+  await staff.check("input[name=decision][value=\"350\"]");
   await staff.selectOption("#examinerId", { label: doctorName });
-  await staff.fill("#collectedAt", "2026-11-25T08:30");
-  await staff.fill("#collectedVolumeMl", "340");
+  await staff.selectOption("#hbTesterId", { label: doctorName });
+  await staff.selectOption("#hbvTesterId", { label: doctorName });
+  check("Mục Lấy máu hiện sẵn ngày hiến 25/11/2026", (await staff.locator("text=Ngày lấy máu: 25/11/2026").count()) > 0);
+  await staff.fill("#volumeMl", "340");
   await staff.selectOption("#collectorId", { label: doctorName });
-  await staff.fill("#collectionNote", "Ổn định, không phản ứng.");
+  await staff.fill("#reaction", "Không phản ứng.");
   await shot(staff, "11-clinical");
   await staff.click("button:has-text('Lưu và tiếp tục')");
   await staff.waitForURL(/\/labs$/);
@@ -171,11 +175,12 @@ try {
   await hiv.locator("input[name^=num_]").fill("0,2");
   await hiv.locator("label:has-text('Âm tính')").click();
   check("HIV 0,2 S/CO + Âm tính → Bình thường", (await hiv.locator("text=Bình thường").count()) > 0);
-  await row(staff, "Tiểu cầu (PLT)").locator("input[name^=num_]").fill("abc");
+  check("Bước 5 không còn XN ngoài phiếu (RBC, NAT)", (await row(staff, "Hồng cầu (RBC)").count()) === 0 && (await row(staff, "NAT (HIV/HBV/HCV)").count()) === 0);
+  await row(staff, "HBsAg").locator("input[name^=num_]").fill("abc");
   await staff.click("button:has-text('Lưu và tiếp tục')");
   await staff.waitForSelector("text=Có chỉ số không hợp lệ");
   check("Chỉ số không phải số → báo lỗi, giữ dữ liệu", (await hiv.locator("input[name^=num_]").inputValue()) === "0,2");
-  await row(staff, "Tiểu cầu (PLT)").locator("input[name^=num_]").fill("250");
+  await row(staff, "HBsAg").locator("input[name^=num_]").fill("");
   await shot(staff, "01-labs-partial");
   await staff.click("button:has-text('Lưu và thoát')");
   await staff.waitForURL(new RegExp(`/admin/donations/${donationId}\\?saved=1`));
@@ -202,12 +207,9 @@ try {
     await r.locator("input[name^=num_]").fill("0.1");
     await r.locator("label:has-text('Âm tính')").click();
   }
-  for (const name of ["Sốt rét", "NAT (HIV/HBV/HCV)", "Kháng thể bất thường"]) {
-    await row(staff, name).locator("label:has-text('Âm tính')").click();
-  }
-  for (const [name, v] of [["Hồng cầu (RBC)", "4.5"], ["Bạch cầu (WBC)", "6.2"], ["Hematocrit (Hct)", "38"]]) {
-    await row(staff, name).locator("input[name^=num_]").fill(v);
-  }
+  await row(staff, "Sốt rét").locator("label:has-text('Âm tính')").click();
+  check("Người nhập máy tính = nhân viên đang đăng nhập", (await staff.inputValue("#enteredBy")) === "Nhân viên E2E");
+  await staff.selectOption("#resultCopierId", { label: doctorName });
   await staff.selectOption("#confirmedBloodGroup", "A");
   await staff.selectOption("#confirmedRh", "POSITIVE");
   await staff.click("button:has-text('Lưu và tiếp tục')");
@@ -244,9 +246,14 @@ try {
   await login(pr0, "admin@lifedrop.local", "Admin@123");
   await pr0.goto(`${BASE}/admin/print/questionnaire?donationId=${donationId}`);
   const med = await pr0.locator("[data-medical]").innerText();
-  check("Phiếu in: khung 'DÀNH CHO CÁN BỘ Y TẾ' điền sẵn cân nặng 52, Hb 110, 350 ml, người khám",
-    med.includes("DÀNH CHO CÁN BỘ Y TẾ") && med.includes("52") && med.includes("110") && med.includes("350") && med.includes(doctorName),
-    med.replace(/\s+/g, " ").slice(0, 200));
+  check("Phiếu in: khung cán bộ y tế điền sẵn cân nặng 52, Hb 110, PLT 250, 340 ml, phản ứng, người khám, người nhập máy",
+    med.includes("52") && med.includes("110") && med.includes("250") && med.includes("340") && med.includes("Không phản ứng.") &&
+      med.includes(doctorName) && med.includes("Nhân viên E2E"),
+    med.replace(/\s+/g, " ").slice(0, 300));
+  check("Phiếu in: tích ô Hiến máu được 350 ml", (await pr0.locator("[data-medical] .box:text-is('X')").count()) === 1);
+  check("Phiếu in: có mã vạch CCCD", (await pr0.locator(".barcode svg").count()) === 1);
+  const stub = await pr0.locator(".sheet").innerText();
+  check("Phiếu in: có cuống 'PHIẾU HIẾN MÁU TÌNH NGUYỆN'", stub.includes("PHIẾU HIẾN MÁU TÌNH NGUYỆN"));
   await shot(pr0, "12-print-medical");
   if (!process.env.HEADED) {
     await pr0.emulateMedia({ media: "print" });
@@ -305,10 +312,11 @@ try {
   check("Tổng quan nhắc điền phiếu đăng ký", (await donor.locator("text=Điền phiếu đăng ký trước").count()) > 0);
   await donor.click("header nav >> text=Phiếu đăng ký hiến máu");
   await donor.waitForURL(/\/portal\/questionnaire$/);
-  await donor.fill("#landline", "0222 3851 234");
+  check("Phiếu online không còn ô email/ĐT bàn", (await donor.locator("#email").count()) === 0 && (await donor.locator("#landline").count()) === 0);
+  await donor.fill("#cccdIssuedPlace", "Cục CS QLHC về TTXH");
   await donor.fill("#contactAddress", "Số 1 Lý Thái Tổ, Bắc Ninh");
-  await answerAll(donor, ["q1", "q6a", "q8"]);
-  check("Chọn 'Có' ở câu nguy cơ → hiện 'Cần bác sĩ xem'", await donor.locator("[data-question=q6a] >> text=Cần bác sĩ xem").isVisible());
+  await answerAll(donor, ["q1", "q5a"]);
+  check("Chọn 'Có' → hiện 'Cần bác sĩ xem'", await donor.locator("[data-question=q5a] >> text=Cần bác sĩ xem").isVisible());
   await donor.click("button:has-text('Gửi phiếu đăng ký')");
   await donor.waitForSelector("text=Vui lòng tích xác nhận");
   check("Chưa tích cam kết → không gửi được", true);
@@ -342,14 +350,15 @@ try {
   await login(pr, staffEmail, "Staff@123");
   await pr.goto(`${BASE}/admin/print/questionnaire?donorId=${donorId}`);
   const sheet = await pr.locator(".sheet").innerText();
-  check("Phiếu điền sẵn: đầu phiếu BV ĐK Bắc Ninh số 1, họ tên, CCCD, ĐT bàn",
-    sheet.includes("BỆNH VIỆN ĐA KHOA BẮC NINH SỐ 1") && sheet.includes(donorName.toUpperCase()) && sheet.includes(cccd) && sheet.includes("0222 3851 234"));
-  const q6boxes = await pr.locator("tr", { hasText: "Bị cảm cúm" }).locator(".box").allInnerTexts();
-  check("Phiếu điền sẵn: câu cảm cúm tích ô Có", q6boxes[0] === "X" && q6boxes[1] === "", JSON.stringify(q6boxes));
+  check("Phiếu điền sẵn: đầu phiếu BV ĐK Bắc Ninh số 1, họ tên, CCCD, nơi cấp",
+    sheet.includes("BỆNH VIỆN ĐA KHOA BẮC NINH SỐ 1") && sheet.includes(donorName.toUpperCase()) && sheet.includes(cccd) && sheet.includes("Cục CS QLHC về TTXH"));
+  const fluBoxes = await pr.locator("tr", { hasText: "Bị cúm, ho" }).locator(".box").allInnerTexts();
+  check("Phiếu điền sẵn: câu cúm tích ô Có", fluBoxes[0] === "X" && fluBoxes[1] === "", JSON.stringify(fluBoxes));
   await shot(pr, "07-print-prefilled");
   await pr.goto(BASE + "/admin/print/questionnaire");
   const blank = await pr.locator(".sheet").innerText();
-  check("Phiếu trắng: có tiêu đề, không có dấu X", blank.includes("PHIẾU ĐĂNG KÝ HIẾN MÁU TÌNH NGUYỆN") && (await pr.locator(".box:text-is('X')").count()) === 0);
+  check("Phiếu trắng: có tiêu đề, ô Barcode, không có dấu X",
+    blank.includes("PHIẾU ĐĂNG KÝ HIẾN MÁU TÌNH NGUYỆN") && blank.includes("Barcode:") && (await pr.locator(".box:text-is('X')").count()) === 0);
   await shot(pr, "08-print-blank");
 
   await admin.click("a:has-text('Chọn người này')");
@@ -358,8 +367,8 @@ try {
   await admin.waitForURL(/questionnaire$/);
   const donation2 = admin.url().split("/").at(-2);
   check("Bước 3: phiếu online đã được gắn", (await admin.locator("text=đã điền phiếu online lúc").count()) > 0);
-  check("Bước 3: cảnh báo 1 câu cần chú ý", (await admin.locator("text=1 câu trả lời cần bác sĩ chú ý").count()) > 0);
-  check("Bước 3: câu cảm cúm đang chọn Có", await admin.isChecked("[data-question=q6a] input[value=YES]"));
+  check("Bước 3: cảnh báo 2 câu cần chú ý (mọi câu Có)", (await admin.locator("text=2 câu trả lời cần bác sĩ chú ý").count()) > 0);
+  check("Bước 3: câu cúm đang chọn Có", await admin.isChecked("[data-question=q5a] input[value=YES]"));
   await shot(admin, "09-intake-questionnaire");
   await admin.click("button:has-text('Lưu và tiếp tục')");
   await admin.waitForURL(/clinical$/);
@@ -367,7 +376,7 @@ try {
   await admin.waitForURL(/labs$/);
   check("Xét nghiệm mới hiện ở lượt hiến mới", (await row(admin, labName).count()) === 1);
   await admin.goto(`${BASE}/admin/intake/${donation2}/conclusion`);
-  check("Bước Kết luận: 'Phiếu đăng ký: 1 câu cần chú ý'", (await admin.locator("text=Phiếu đăng ký: 1 câu cần chú ý").count()) > 0);
+  check("Bước Kết luận: 'Phiếu đăng ký: 2 câu cần chú ý'", (await admin.locator("text=Phiếu đăng ký: 2 câu cần chú ý").count()) > 0);
   await donor.goto(BASE + "/portal/questionnaire");
   check("Sau khi nhân viên tiếp nhận, người hiến không còn phiếu chờ", (await donor.locator("text=đang chờ đi hiến").count()) === 0);
   // dọn: tắt xét nghiệm test
