@@ -10,5 +10,20 @@ services:
       - "127.0.0.1:5440:5432"
     volumes:
       - lifedrop-db:/var/lib/postgresql/data
+
+  # BẢN CHÍNH. Image build từ nhánh main bằng: npm run deploy:prod (không build từ thư mục đang sửa).
+  # Cấu hình trong .env.docker (không commit).
+  web:
+    image: lifedrop-web:prod
+    container_name: lifedrop-web
+    restart: unless-stopped
+    depends_on:
+      - db
+    env_file: .env.docker
+    environment:
+      DATABASE_URL: postgresql://lifedrop:lifedrop@db:5432/lifedrop?schema=public
+    ports:
+      - "3200:3000"
+
 volumes:
   lifedrop-db:

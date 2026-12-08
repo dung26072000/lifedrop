@@ -4,9 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 LifeDrop: web quản lý người hiến máu. Next.js 15 (App Router, React 19) · Prisma 6 + PostgreSQL · Auth.js v5 (Credentials, JWT) · Tailwind 4. Giao diện, nhãn, thông báo lỗi và comment đều bằng tiếng Việt. Nghiệp vụ chi tiết (6 bước nhập, phiếu BM01, quy tắc, vai trò) xem README.md.
 
+## Bản test / bản chính (bắt buộc)
+
+- Làm việc trên nhánh **`test`**; bản test chạy `npm run dev` (3100) với CSDL **`lifedrop_test`** (`.env`).
+- Bản chính = Docker `lifedrop-web` (3200), CSDL `lifedrop`, image build từ nhánh **`main`** bằng `npm run deploy:prod`.
+- **Không** merge vào `main`, không chạy `deploy:prod` hay đụng CSDL `lifedrop` khi người dùng chưa bảo "lên bản chính". Quy trình đầy đủ: README mục "Bản test và bản chính".
+
 ## Lệnh
 
-- `npm run db:up`: PostgreSQL trong Docker, cổng **5440** (chỉ 127.0.0.1)
+- `npm run db:up`: PostgreSQL trong Docker, cổng **5440** (chỉ 127.0.0.1); chứa cả CSDL `lifedrop` (chính) và `lifedrop_test`
 - `npx prisma migrate deploy` / `npm run db:migrate` (tạo migration mới) / `npm run db:seed` (`prisma/seed.ts`: ADMIN đầu tiên từ `SEED_ADMIN_*`, loại hiến, danh mục xét nghiệm)
 - `npm run dev`: http://localhost:3100 (cổng 3100, không phải 3000)
 - `npm run build`, `npm run lint`

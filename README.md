@@ -16,6 +16,42 @@ npm run dev                   # http://localhost:3100
 - Người hiến: `/login` (CCCD + mật khẩu), `/register`, `/forgot-password`
 - Quản trị: `/admin/login` (email + mật khẩu)
 
+## Bản test và bản chính
+
+| | Bản test | Bản chính |
+|---|---|---|
+| Địa chỉ | http://localhost:3100 (chỉ máy này) | http://10.4.9.62:3200 |
+| Code | nhánh `test` (thư mục đang sửa), `npm run dev` | nhánh `main`, Docker `lifedrop-web` |
+| CSDL | `lifedrop_test` (`.env`) | `lifedrop` |
+
+Quy trình: sửa và thử trên nhánh `test` (push `origin test`). Khi duyệt lên bản chính:
+
+```bash
+git checkout main && git merge test && git push origin main
+npm run deploy:prod            # build bản chính từ main, tự áp migration
+git checkout test
+```
+
+Chép lại dữ liệu bản chính sang bản test (xoá sạch dữ liệu test; dừng `npm run dev` trước):
+
+```bash
+docker exec lifedrop-db-1 sh -c "dropdb -U lifedrop --if-exists lifedrop_test && createdb -U lifedrop lifedrop_test && pg_dump -U lifedrop lifedrop | psql -q -U lifedrop lifedrop_test"
+```
+
+## Chạy bằng Docker (cho người khác truy cập)
+
+Service `web` trong `docker-compose.yml` (container `lifedrop-web`) dùng chung DB `db` (container `lifedrop-db-1`), mở cổng **3200** trên máy chủ (cổng 3000 trong container). Cấu hình ở `.env.docker` (không commit): `AUTH_SECRET`, `AUTH_TRUST_HOST=true`, `APP_URL`, SMTP. `DATABASE_URL` đặt sẵn trong compose (đi trong mạng Docker).
+
+```bash
+npm run deploy:prod                # build từ nhánh main (đã push) + chạy lại bản chính
+docker logs -f lifedrop-web        # xem log (link quên mật khẩu in ở đây nếu chưa cấu hình SMTP)
+docker compose restart web         # khởi động lại
+```
+
+Khi chạy, container tự áp migration còn thiếu. Có tên miền thì sửa `APP_URL` trong `.env.docker` rồi `docker compose up -d web`.
+
+Đưa ra Internet (IT làm): trỏ tên miền / reverse proxy (nên HTTPS) tới `http://<IP máy chủ>:3200`, chuyển tiếp header `Host`, `X-Forwarded-Proto`, `X-Forwarded-Host`.
+
 ## Nhập lượt hiến (menu "Nhập lượt hiến", `/admin/intake`)
 
 Chia 6 bước. Mỗi bước bấm **Lưu và tiếp tục** hoặc **Lưu và thoát**, dữ liệu được lưu ngay.
