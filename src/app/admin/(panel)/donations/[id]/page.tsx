@@ -11,6 +11,7 @@ import { labSummary, testsForDonation } from "@/lib/labs";
 import { LAST_STEP, STEPS, resumeStep } from "../../intake/data";
 import { canEditDonation } from "@/lib/permissions";
 import { requireStaff } from "@/lib/session";
+import { autoPublishAt, autoPublishCheck, runAutoPublish } from "@/lib/auto-publish";
 import { deleteDonation, publishDonation, unpublishDonation } from "../actions";
 
 export const metadata = { title: "Lượt hiến" };
@@ -32,6 +33,7 @@ export default async function DonationPage({
   const staff = await requireStaff();
   const { id } = await params;
   const sp = await searchParams;
+  await runAutoPublish();
   const d = await db.donation.findUnique({
     where: { id },
     include: {
@@ -57,6 +59,8 @@ export default async function DonationPage({
   ].filter(Boolean).join("\n");
   const flash = Object.keys(FLASH).find((k) => sp[k]);
   const isAdmin = staff.role === "ADMIN";
+  const auto = d.status === "DRAFT" ? autoPublishCheck(d, catalog) : null;
+  const autoAt = autoPublishAt(d.concludedAt);
 
   return (
     <>
@@ -69,6 +73,7 @@ export default async function DonationPage({
         description={
           <span className="flex flex-wrap items-center gap-2">
             <Badge variant={d.status === "PUBLISHED" ? "success" : "warning"}>{STATUS_LABEL[d.status]}</Badge>
+            {d.autoPublished && <Badge variant="secondary">Duyệt tự động</Badge>}
             <span>
               {d.donor.fullName} · CCCD {d.donor.cccd}
             </span>
@@ -121,11 +126,19 @@ export default async function DonationPage({
       {!isAdmin && d.status === "DRAFT" && (
         <Alert className="mb-6">Kết quả đang chờ quản trị viên duyệt. Người hiến chưa nhìn thấy lượt hiến này.</Alert>
       )}
+      {auto && !unfinished && (
+        <Alert variant={auto.ok ? "success" : "info"} className="mb-6" data-auto-publish>
+          {auto.ok && autoAt
+            ? `Đủ điều kiện tự động duyệt: sẽ tự công bố lúc ${formatDateTime(autoAt)} nếu chưa ai duyệt.`
+            : `Không tự động duyệt được: ${auto.reasons.join("; ")}. Cần quản trị viên duyệt tay.`}
+        </Alert>
+      )}
       <DonationDetail donation={d} catalog={catalog} gender={d.donor.gender} questionnaire={d.questionnaire} />
       <p className="mt-6 text-xs text-muted-foreground">
         Nhập bởi {d.createdBy?.name ?? "—"} lúc {formatDateTime(d.createdAt)}
         {d.updatedBy && ` · Sửa lần cuối bởi ${d.updatedBy.name} lúc ${formatDateTime(d.updatedAt)}`}
         {d.publishedBy && ` · Công bố bởi ${d.publishedBy.name} lúc ${formatDateTime(d.publishedAt)}`}
+        {d.autoPublished && d.publishedAt && ` · Duyệt tự động lúc ${formatDateTime(d.publishedAt)}`}
       </p>
     </>
   );

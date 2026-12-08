@@ -39,7 +39,8 @@ Không có unit test. Chỉ có một kịch bản e2e `e2e/intake.mjs` (script 
 - `data.ts` định nghĩa `STEPS` (donor, info, questionnaire, clinical, labs, conclusion), `stepHref`, `resumeStep`. Bước 1 ở `/admin/intake`; lưu bước 2 mới tạo `Donation` (DRAFT); bước 3–6 ở `/admin/intake/[id]/<step>`.
 - Phiếu đăng ký theo mẫu BM01 QTKT-HH: câu hỏi, cam kết, đầu phiếu trong `src/lib/questionnaire.ts`; phiếu in A4 ở `admin/print/questionnaire`. Kết luận khám 350/250/Ngừng hiến dùng `decisionOf`/`decisionLabel` trong `src/lib/labels.ts`.
 - `Donation.currentStep` lưu bước đã hoàn thành gần nhất (2..6) để "Nhập tiếp". Nút submit gửi `intent=next|exit`; `finish()` trong `intake/actions.ts` quyết định redirect.
-- Xét nghiệm là danh mục động (`LabTest`, `resultType` NUMERIC/QUALITATIVE/BOTH, khoảng tham chiếu chung + riêng nữ); kết quả ở `DonationLabResult`. Logic cờ Cao/Thấp/Dương tính, tóm tắt thiếu kết quả nằm trong `src/lib/labs.ts` (`flagsOf`, `labSummary`, `testsForDonation`): dùng lại, đừng tự tính.
+- Duyệt: `publishDonation` / `publishDonations` (hàng loạt) trong `donations/actions.ts`, chỉ ADMIN. Tự động duyệt: `src/lib/auto-publish.ts` (`autoPublishCheck`, `runAutoPublish`, 2 tiếng từ `Donation.concludedAt`), chạy mỗi 5 phút từ `src/instrumentation.ts` và khi mở trang Tổng quan / Lượt hiến.
+- Xét nghiệm là danh mục động (`LabTest`, `resultType` NUMERIC/QUALITATIVE/BOTH, khoảng tham chiếu chung + riêng nữ); kết quả ở `DonationLabResult`. `LabTest.hasMethod` (cột phương pháp MDTĐ/NAT → `DonationLabResult.methodImmuno/methodNat`), `allowRecentDonor` (kết quả `RECENT_DONOR` "Đã hiến trong 12 tháng" = bỏ qua, cờ `SKIPPED`). Logic cờ Cao/Thấp/Dương tính, tóm tắt thiếu kết quả nằm trong `src/lib/labs.ts` (`flagsOf`, `labSummary`, `testsForDonation`): dùng lại, đừng tự tính.
 
 ### Quy ước dữ liệu
 - Cột ngày là `@db.Date`, lưu UTC 00:00. Luôn dùng `src/lib/dates.ts` (`parseDateInput`, `toDateInput`, `todayUtc`, `formatDate`) để không lệch ngày.

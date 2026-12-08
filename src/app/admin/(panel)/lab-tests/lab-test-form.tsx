@@ -102,6 +102,28 @@ export function LabTestForm({ test, nextOrder }: { test?: LabTest; nextOrder?: n
           />
           Đang dùng
         </label>
+        {type !== "NUMERIC" && (
+          <>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="hasMethod"
+                defaultChecked={v.hasMethod ? v.hasMethod === "on" : (test?.hasMethod ?? false)}
+                className="size-4 accent-[var(--primary)]"
+              />
+              Có cột phương pháp (MDTĐ / NAT)
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="allowRecentDonor"
+                defaultChecked={v.allowRecentDonor ? v.allowRecentDonor === "on" : (test?.allowRecentDonor ?? false)}
+                className="size-4 accent-[var(--primary)]"
+              />
+              Cho chọn “Đã hiến trong 12 tháng”
+            </label>
+          </>
+        )}
         <p className="text-xs text-muted-foreground">
           {numeric ? "Bỏ trống “từ” hoặc “đến” nếu chỉ có một ngưỡng. Bỏ trống phần riêng nữ thì dùng chung." : "Chỉ ghi nhận Âm/Dương tính."}
         </p>

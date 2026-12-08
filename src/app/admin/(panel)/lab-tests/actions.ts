@@ -25,6 +25,9 @@ export async function saveLabTest(id: string | null, _: FormState, formData: For
     refHighFemale: numeric ? (d.refHighFemale ?? null) : null,
     sortOrder: d.sortOrder,
     active: d.active,
+    // Chỉ xét nghiệm có kết quả Âm/Dương mới dùng phương pháp / "Đã hiến trong 12 tháng"
+    hasMethod: d.resultType !== "NUMERIC" && d.hasMethod,
+    allowRecentDonor: d.resultType !== "NUMERIC" && d.allowRecentDonor,
   };
   if (id) {
     await db.labTest.update({ where: { id }, data });

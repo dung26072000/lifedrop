@@ -9,6 +9,7 @@ import {
   FLAG_LABEL,
   FLAG_VARIANT,
   LAB_GROUPS,
+  METHODS,
   flagsOf,
   formatRef,
   hasNumber,
@@ -18,7 +19,8 @@ import {
 import { cn } from "@/lib/utils";
 import { StepButtons } from "./step-buttons";
 
-export type LabRowInit = { num: string; qual: string; note: string };
+/** mi/nat: "on" khi đã tích phương pháp Miễn dịch tự động / NAT. */
+export type LabRowInit = { num: string; qual: string; note: string; mi?: string; nat?: string };
 
 export function LabsForm({
   action,
@@ -116,11 +118,17 @@ export function LabsForm({
 export function labRowInit(sv: Record<string, string> | undefined, initial: Record<string, LabRowInit>) {
   return (id: string): LabRowInit =>
     sv
-      ? { num: sv[`num_${id}`] ?? "", qual: sv[`qual_${id}`] ?? "", note: sv[`note_${id}`] ?? "" }
+      ? {
+          num: sv[`num_${id}`] ?? "",
+          qual: sv[`qual_${id}`] ?? "",
+          note: sv[`note_${id}`] ?? "",
+          mi: sv[`mi_${id}`] ?? "",
+          nat: sv[`nat_${id}`] ?? "",
+        }
       : (initial[id] ?? { num: "", qual: "", note: "" });
 }
 
-/** Bảng nhập kết quả xét nghiệm (trường num_/qual_/note_<id>), dùng ở bước Khám lâm sàng và Xét nghiệm. */
+/** Bảng nhập kết quả xét nghiệm (trường num_/qual_/note_/mi_/nat_<id>), dùng ở bước Khám lâm sàng và Xét nghiệm. */
 export function LabTable({
   tests,
   rowInit,
@@ -132,22 +140,31 @@ export function LabTable({
   gender: Gender;
   errors?: Record<string, string>;
 }) {
+  const withMethod = tests.some((t) => t.hasMethod);
   return (
     <div className="overflow-x-auto rounded-lg border">
-      <table className="w-full min-w-[760px] text-sm">
+      <table className={cn("w-full text-sm", withMethod ? "min-w-[960px]" : "min-w-[760px]")}>
         <thead className="border-b bg-muted/60 text-left text-muted-foreground">
           <tr>
             <th className="px-3 py-2 font-medium">Xét nghiệm</th>
             <th className="w-44 px-3 py-2 font-medium">Chỉ số</th>
             <th className="w-28 px-3 py-2 font-medium">Tham chiếu</th>
             <th className="w-64 px-3 py-2 font-medium">Âm / Dương</th>
+            {withMethod && <th className="w-48 px-3 py-2 font-medium">Phương pháp</th>}
             <th className="px-3 py-2 font-medium">Ghi chú</th>
             <th className="w-28 px-3 py-2 font-medium">Đánh giá</th>
           </tr>
         </thead>
         <tbody className="divide-y">
           {tests.map((t) => (
-            <LabRow key={t.id} test={t} init={rowInit(t.id)} gender={gender} error={errors?.[`num_${t.id}`]} />
+            <LabRow
+              key={t.id}
+              test={t}
+              init={rowInit(t.id)}
+              gender={gender}
+              withMethod={withMethod}
+              error={errors?.[`num_${t.id}`]}
+            />
           ))}
         </tbody>
       </table>
@@ -165,11 +182,13 @@ function LabRow({
   test,
   init,
   gender,
+  withMethod,
   error,
 }: {
   test: LabTestLike;
   init: LabRowInit;
   gender: Gender;
+  withMethod: boolean;
   error?: string;
 }) {
   const [num, setNum] = useState(init.num);
@@ -216,7 +235,21 @@ function LabRow({
       </td>
       <td className="px-3 py-2 text-muted-foreground tabular-nums">{formatRef(test, gender)}</td>
       <td className="px-3 py-2">
-        {hasQualitative(test) ? (
+        {test.allowRecentDonor ? (
+          // HBsAg test nhanh: chọn kết quả, có thêm "Đã hiến trong 12 tháng" (bỏ qua xét nghiệm)
+          <Select
+            name={`qual_${test.id}`}
+            value={qual === "PENDING" ? "" : qual}
+            onChange={(e) => setQual(e.target.value)}
+            aria-label={`Kết quả ${test.name}`}
+            className="h-9"
+          >
+            <option value="">Chọn kết quả…</option>
+            <option value="NEGATIVE">Âm tính</option>
+            <option value="POSITIVE">Dương tính</option>
+            <option value="RECENT_DONOR">Đã hiến trong 12 tháng</option>
+          </Select>
+        ) : hasQualitative(test) ? (
           <fieldset className="flex gap-1">
             <legend className="sr-only">Kết luận {test.name}</legend>
             {QUAL_OPTIONS.map((o) => (
@@ -243,6 +276,28 @@ function LabRow({
           <span className="text-muted-foreground">—</span>
         )}
       </td>
+      {withMethod && (
+        <td className="px-3 py-2">
+          {test.hasMethod ? (
+            <fieldset className="grid gap-1">
+              <legend className="sr-only">Phương pháp {test.name}</legend>
+              {METHODS.map((m) => (
+                <label key={m.key} className="flex cursor-pointer items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    name={`${m.key}_${test.id}`}
+                    defaultChecked={init[m.key] === "on"}
+                    className="size-4 accent-[var(--primary)]"
+                  />
+                  {m.label}
+                </label>
+              ))}
+            </fieldset>
+          ) : (
+            <span className="text-muted-foreground">—</span>
+          )}
+        </td>
+      )}
       <td className="px-3 py-2">
         <Input name={`note_${test.id}`} defaultValue={init.note} className="h-9" aria-label={`Ghi chú ${test.name}`} />
       </td>

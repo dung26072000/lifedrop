@@ -5,11 +5,13 @@ import { DonationList } from "@/components/donation-list";
 import { db } from "@/lib/db";
 import { getDueDonors } from "@/lib/queries";
 import { requireStaff } from "@/lib/session";
+import { runAutoPublish } from "@/lib/auto-publish";
 
 export const metadata = { title: "Tổng quan" };
 
 export default async function AdminHome({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   const staff = await requireStaff();
+  await runAutoPublish();
   const sp = await searchParams;
   const [donorCount, donationCount, draftCount, due, drafts, catalog] = await Promise.all([
     db.donor.count(),

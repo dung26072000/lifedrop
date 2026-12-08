@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { DonationStatus, Prisma } from "@prisma/client";
 import { ClipboardPlus } from "lucide-react";
-import { Badge, Card, EmptyState, PageHeader, TBody, TD, TH, THead, TR, Table, buttonVariants } from "@/components/ui";
+import { Alert, Badge, Card, EmptyState, PageHeader, TBody, TD, TH, THead, TR, Table, buttonVariants } from "@/components/ui";
 import { LabSummaryBadge } from "@/components/donation-view";
 import { labSummary, testsForDonation } from "@/lib/labs";
 import { PAGE_SIZE, Pagination, pageFrom } from "@/components/pagination";
@@ -10,6 +10,9 @@ import { formatDate } from "@/lib/dates";
 import { STATUS_LABEL } from "@/lib/labels";
 import { requireStaff } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { runAutoPublish } from "@/lib/auto-publish";
+import { LAST_STEP } from "../intake/data";
+import { BulkPublishBar, RowBox, SelectAllBox } from "./bulk-publish";
 
 export const metadata = { title: "Lượt hiến" };
 
@@ -22,12 +25,15 @@ const TABS: { key: DonationStatus | "ALL"; label: string }[] = [
 export default async function DonationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; page?: string }>;
+  searchParams: Promise<{ status?: string; page?: string; published?: string }>;
 }) {
-  await requireStaff();
+  const staff = await requireStaff();
+  await runAutoPublish();
   const sp = await searchParams;
   const status = (TABS.find((t) => t.key === sp.status)?.key ?? "DRAFT") as DonationStatus | "ALL";
   const page = pageFrom(sp.page);
+  // Duyệt hàng loạt: chỉ Quản trị, ở tab Chờ duyệt
+  const bulk = staff.role === "ADMIN" && status === "DRAFT";
   const where: Prisma.DonationWhereInput = status === "ALL" ? {} : { status };
 
   const [total, draftCount, donations, catalog] = await Promise.all([
@@ -68,6 +74,16 @@ export default async function DonationsPage({
           </Link>
         ))}
       </div>
+      {sp.published != null && (
+        <Alert variant="success" className="mb-4">
+          Đã duyệt và công bố {Number(sp.published) || 0} lượt hiến.
+        </Alert>
+      )}
+      {bulk && donations.length > 0 && (
+        <div className="mb-3">
+          <BulkPublishBar />
+        </div>
+      )}
       <Card>
         {donations.length === 0 ? (
           <EmptyState>Không có lượt hiến nào.</EmptyState>
@@ -75,6 +91,11 @@ export default async function DonationsPage({
           <Table>
             <THead>
               <tr>
+                {bulk && (
+                  <TH className="w-10">
+                    <SelectAllBox />
+                  </TH>
+                )}
                 <TH>Ngày hiến</TH>
                 <TH>Người hiến</TH>
                 <TH>Loại hiến</TH>
@@ -86,6 +107,11 @@ export default async function DonationsPage({
             <TBody>
               {donations.map((d) => (
                 <TR key={d.id}>
+                  {bulk && (
+                    <TD>
+                      <RowBox id={d.id} disabled={d.currentStep < LAST_STEP} />
+                    </TD>
+                  )}
                   <TD className="tabular-nums">
                     <Link href={`/admin/donations/${d.id}`} className="font-medium hover:text-primary hover:underline">
                       {formatDate(d.donatedAt)}
@@ -113,6 +139,11 @@ export default async function DonationsPage({
                   </TD>
                   <TD>
                     <Badge variant={d.status === "PUBLISHED" ? "secondary" : "warning"}>{STATUS_LABEL[d.status]}</Badge>
+                    {d.autoPublished && (
+                      <Badge variant="secondary" className="ml-1">
+                        Tự động
+                      </Badge>
+                    )}
                   </TD>
                 </TR>
               ))}

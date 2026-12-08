@@ -22,6 +22,7 @@ import {
   hasNumber,
   hasQualitative,
   labSummary,
+  methodLabel,
   testsForDonation,
   type LabSummary,
 } from "@/lib/labs";
@@ -29,7 +30,8 @@ import { daysUntil, formatDate, formatDateTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 export function ScreeningBadge({ value }: { value: ScreeningResult }) {
-  const variant = value === "POSITIVE" ? "destructive" : value === "NEGATIVE" ? "success" : "warning";
+  const variant =
+    value === "POSITIVE" ? "destructive" : value === "NEGATIVE" ? "success" : value === "RECENT_DONOR" ? "secondary" : "warning";
   return <Badge variant={variant}>{SCREENING_LABEL[value]}</Badge>;
 }
 
@@ -146,6 +148,9 @@ export function LabResultsTable({
                             )}
                             {hasQualitative(t) && r?.qualitative && r.qualitative !== "PENDING" && (
                               <ScreeningBadge value={r.qualitative} />
+                            )}
+                            {t.hasMethod && methodLabel(r) && (
+                              <span className="text-xs text-muted-foreground">PP: {methodLabel(r)}</span>
                             )}
                             {!r && <span className="text-muted-foreground">—</span>}
                           </div>

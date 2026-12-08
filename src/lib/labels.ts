@@ -24,6 +24,7 @@ export const SCREENING_LABEL: Record<ScreeningResult, string> = {
   PENDING: "Chờ kết quả",
   NEGATIVE: "Âm tính",
   POSITIVE: "Dương tính",
+  RECENT_DONOR: "Đã hiến trong 12 tháng",
 };
 
 export const SCREENING_TESTS = [

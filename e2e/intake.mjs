@@ -142,7 +142,12 @@ try {
   check("Tham chiếu Hb cho nữ là ≥ 120", (await hb.innerText()).includes("≥ 120"));
   await hb.locator("input[name^=num_]").fill("110");
   check("Hb 110 → cờ Thấp ngay khi gõ", (await hb.locator("text=Thấp").count()) > 0);
-  await row(staff, "HBsAg test nhanh").locator("label:has-text('Âm tính')").click();
+  const rapid = row(staff, "HBsAg test nhanh");
+  const rapidOpts = await rapid.locator("select[name^=qual_] option").allInnerTexts();
+  check("HBsAg test nhanh: chọn kết quả Âm tính / Dương tính / Đã hiến trong 12 tháng",
+    ["Âm tính", "Dương tính", "Đã hiến trong 12 tháng"].every((x) => rapidOpts.includes(x)), rapidOpts.join(", "));
+  await rapid.locator("select[name^=qual_]").selectOption("RECENT_DONOR");
+  check("Đã hiến trong 12 tháng → cờ Bỏ qua", (await rapid.locator("text=Bỏ qua").count()) > 0);
   const examinerOpts = await staff.locator("#examinerId option").allInnerTexts();
   check("Danh sách người khám có bác sĩ đang làm, không có bác sĩ đã tắt", examinerOpts.includes(doctorName) && !examinerOpts.includes(doctorOff));
   await staff.check("input[name=decision][value=DEFER]");
@@ -175,6 +180,12 @@ try {
   await hiv.locator("input[name^=num_]").fill("0,2");
   await hiv.locator("label:has-text('Âm tính')").click();
   check("HIV 0,2 S/CO + Âm tính → Bình thường", (await hiv.locator("text=Bình thường").count()) > 0);
+  check("Bước 5 có cột Phương pháp", (await staff.locator("th:has-text('Phương pháp')").count()) === 1);
+  check("HIV có ô Miễn dịch tự động + NAT, Giang mai không có",
+    (await hiv.locator("input[name^=mi_]").count()) === 1 && (await hiv.locator("input[name^=nat_]").count()) === 1 &&
+    (await row(staff, "Giang mai (TPHA)").locator("input[name^=mi_]").count()) === 0);
+  await hiv.locator("input[name^=mi_]").check();
+  await hiv.locator("input[name^=nat_]").check();
   check("Bước 5 không còn XN ngoài phiếu (RBC, NAT)", (await row(staff, "Hồng cầu (RBC)").count()) === 0 && (await row(staff, "NAT (HIV/HBV/HCV)").count()) === 0);
   await row(staff, "HBsAg").locator("input[name^=num_]").fill("abc");
   await staff.click("button:has-text('Lưu và tiếp tục')");
@@ -202,6 +213,8 @@ try {
   await staff.click("ol >> text=Xét nghiệm");
   await staff.waitForURL(/\/labs$/);
   check("Mở lại bước 5: HIV vẫn là 0.2", (await row(staff, "HIV Ag/Ab").locator("input[name^=num_]").inputValue()) === "0.2");
+  check("Mở lại bước 5: HIV vẫn tích MDTĐ + NAT",
+    (await row(staff, "HIV Ag/Ab").locator("input[name^=mi_]").isChecked()) && (await row(staff, "HIV Ag/Ab").locator("input[name^=nat_]").isChecked()));
   for (const name of ["HBsAg", "Anti-HCV", "Giang mai (TPHA)"]) {
     const r = row(staff, name);
     await r.locator("input[name^=num_]").fill("0.1");
@@ -231,6 +244,11 @@ try {
   await staff.waitForURL(/completed=1/);
   check("Hoàn tất → trang lượt hiến", true);
   check("Nhân viên không thấy nút Duyệt", (await staff.locator("button:has-text('Duyệt và công bố')").count()) === 0);
+  const autoMsg = await staff.locator("[data-auto-publish]").innerText();
+  check("Lượt Hb thấp + không đủ điều kiện → báo không tự động duyệt được",
+    autoMsg.includes("Không tự động duyệt") && autoMsg.includes("Cao/Thấp") && autoMsg.includes("không đủ điều kiện"), autoMsg);
+  await staff.goto(BASE + "/admin/donations?status=DRAFT");
+  check("Nhân viên không thấy ô duyệt hàng loạt", (await staff.locator("input[name=ids]").count()) === 0);
 
   // Admin công bố
   await admin.goto(`${BASE}/admin/donations/${donationId}`);
@@ -240,6 +258,20 @@ try {
   check("Chi tiết lượt hiến ghi hình thức 'Tính tiền'", (await admin.locator("text=Tính tiền").count()) > 0);
   check("Trang lượt hiến: 'Bác sĩ kết luận' đúng tên", (await admin.locator("[data-testid=doctor-name]").innerText()) === doctorName);
   check("Trang lượt hiến: thẻ Lấy máu 340 ml", (await admin.locator("text=340 ml").count()) > 0);
+  check("Trang lượt hiến: HIV ghi phương pháp MDTĐ + NAT", (await admin.locator("text=PP: MDTĐ + NAT").count()) > 0);
+
+  // Duyệt hàng loạt: thu hồi rồi duyệt lại bằng ô tích ở tab Chờ duyệt
+  await admin.click("button:has-text('Thu hồi công bố')");
+  await admin.waitForURL(/unpublished=1/);
+  await admin.goto(BASE + "/admin/donations?status=DRAFT");
+  await admin.locator("tr", { hasText: donorName }).locator("input[name=ids]").check();
+  check("Duyệt hàng loạt: đếm số lượt đã chọn", (await admin.locator("text=Đã chọn 1 lượt").count()) === 1);
+  await admin.click("button:has-text('lượt đã chọn')");
+  await admin.waitForURL(/published=1/);
+  await admin.waitForSelector("text=Đã duyệt và công bố", { timeout: 10000 }).catch(() => {});
+  const bulkMsg = await admin.locator("main [role=status]").allInnerTexts();
+  check("Duyệt hàng loạt 1 lượt → báo đã duyệt", bulkMsg.some((x) => x.includes("Đã duyệt và công bố 1 lượt hiến")), admin.url() + " " + bulkMsg.join(" | "));
+  check("Lượt đã rời tab Chờ duyệt", (await admin.locator("tr", { hasText: donorName }).count()) === 0);
 
   // Phiếu in theo lượt hiến: khung Dành cho cán bộ y tế điền sẵn
   const pr0 = await newPage();
@@ -267,6 +299,7 @@ try {
   check("Nhân viên mở bước nhập của lượt đã công bố → bị chuyển về trang xem", staff.url().endsWith(`/admin/donations/${donationId}`));
 
   // Chi tiết lượt hiến có thẻ phiếu đăng ký (phiếu giấy)
+  await admin.goto(`${BASE}/admin/donations/${donationId}`);
   check("Chi tiết lượt hiến: phiếu 'Nhập từ phiếu giấy'", (await admin.locator("text=Nhập từ phiếu giấy").count()) > 0);
 
   // Người hiến đăng ký (liên kết hồ sơ) và xem kết quả
@@ -303,6 +336,7 @@ try {
   check("Người hiến thấy Hb 110 g/L + tham chiếu + cờ Thấp", hbRow.includes("110") && hbRow.includes("g/L") && hbRow.includes("≥ 120") && hbRow.includes("Thấp"), hbRow.replace(/\s+/g, " "));
   const hivRow = await row(donor, "HIV Ag/Ab").innerText();
   check("Người hiến thấy HIV 0,2 S/CO Âm tính", hivRow.includes("0,2") && hivRow.includes("Âm tính"), hivRow.replace(/\s+/g, " "));
+  check("Người hiến thấy phương pháp HIV", hivRow.includes("MDTĐ + NAT"), hivRow.replace(/\s+/g, " "));
   check("Người hiến thấy nhóm máu A+", (await donor.locator("text=A+").count()) > 0);
   check("Người hiến thấy tên bác sĩ kết luận", (await donor.locator("[data-testid=doctor-name]").innerText()) === doctorName);
   await shot(donor, "03-portal-result");

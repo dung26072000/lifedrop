@@ -67,13 +67,24 @@ async function labResultOps(donationId: string, groups: LabGroupKey[], raw: Reco
       errors[`num_${t.id}`] = num.error.issues[0].message;
       continue;
     }
-    const qual = hasQualitative(t) ? labQualitativeSchema.safeParse(raw[`qual_${t.id}`]) : null;
+    const parsedQual = hasQualitative(t) ? labQualitativeSchema.safeParse(raw[`qual_${t.id}`]) : null;
+    let qualitative = parsedQual?.success ? (parsedQual.data ?? null) : null;
+    // "Đã hiến trong 12 tháng" chỉ dành cho xét nghiệm cho phép (vd HBsAg test nhanh)
+    if (qualitative === "RECENT_DONOR" && !t.allowRecentDonor) qualitative = null;
+    const skipped = qualitative === "RECENT_DONOR";
     const row = {
-      numericValue: num?.success ? (num.data ?? null) : null,
-      qualitative: qual?.success ? (qual.data ?? null) : null,
+      numericValue: num?.success && !skipped ? (num.data ?? null) : null,
+      qualitative,
+      methodImmuno: t.hasMethod && raw[`mi_${t.id}`] === "on",
+      methodNat: t.hasMethod && raw[`nat_${t.id}`] === "on",
       note: (raw[`note_${t.id}`] ?? "").trim().slice(0, 500) || null,
     };
-    const empty = row.numericValue == null && (row.qualitative == null || row.qualitative === "PENDING") && !row.note;
+    const empty =
+      row.numericValue == null &&
+      (row.qualitative == null || row.qualitative === "PENDING") &&
+      !row.note &&
+      !row.methodImmuno &&
+      !row.methodNat;
     ops.push(
       empty
         ? db.donationLabResult.deleteMany({ where: { donationId, labTestId: t.id } })
@@ -345,6 +356,8 @@ export async function saveConclusion(id: string, _: FormState, formData: FormDat
       doctorNote: parsed.data.doctorNote ?? null,
       doctorId: parsed.data.doctorId,
       currentStep: LAST_STEP,
+      // Mốc tính 2 tiếng tự động duyệt (lưu lại thì tính lại)
+      concludedAt: new Date(),
       updatedById: loaded.staff.id,
     },
   });

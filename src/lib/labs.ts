@@ -15,14 +15,31 @@ export const RESULT_TYPE_LABEL: Record<LabResultType, string> = {
 export type LabTestLike = Pick<
   LabTest,
   "id" | "name" | "group" | "resultType" | "unit" | "refLow" | "refHigh" | "refLowFemale" | "refHighFemale"
->;
+> &
+  Partial<Pick<LabTest, "hasMethod" | "allowRecentDonor">>;
 export type LabResultLike = {
   labTestId: string;
   numericValue: number | null;
   qualitative: ScreeningResult | null;
+  methodImmuno?: boolean;
+  methodNat?: boolean;
   note?: string | null;
 };
-export type Flag = "LOW" | "HIGH" | "NORMAL" | "POSITIVE" | "NEGATIVE" | "PENDING" | "MISSING";
+export type Flag = "LOW" | "HIGH" | "NORMAL" | "POSITIVE" | "NEGATIVE" | "PENDING" | "MISSING" | "SKIPPED";
+
+/** "Đã hiến trong 12 tháng": bỏ qua xét nghiệm này (coi như đã có kết quả, không cảnh báo). */
+export const isSkipped = (r: Pick<LabResultLike, "qualitative"> | undefined) => r?.qualitative === "RECENT_DONOR";
+
+/** Nhãn phương pháp xét nghiệm, vd "MDTĐ + NAT"; null khi chưa chọn. */
+export function methodLabel(r: Pick<LabResultLike, "methodImmuno" | "methodNat"> | undefined): string | null {
+  const m = [r?.methodImmuno ? "MDTĐ" : null, r?.methodNat ? "NAT" : null].filter(Boolean);
+  return m.length ? m.join(" + ") : null;
+}
+
+export const METHODS = [
+  { key: "mi", field: "methodImmuno", label: "Miễn dịch tự động", short: "MDTĐ" },
+  { key: "nat", field: "methodNat", label: "NAT", short: "NAT" },
+] as const;
 
 export const hasNumber = (t: Pick<LabTest, "resultType">) => t.resultType !== "QUALITATIVE";
 export const hasQualitative = (t: Pick<LabTest, "resultType">) => t.resultType !== "NUMERIC";
@@ -58,6 +75,7 @@ export function numericFlag(test: LabTestLike, value: number | null | undefined,
 
 /** Các cờ của một dòng kết quả (một xét nghiệm "cả hai" có thể có cả cờ chỉ số lẫn Âm/Dương). */
 export function flagsOf(test: LabTestLike, result: LabResultLike | undefined, gender?: Gender | null): Flag[] {
+  if (isSkipped(result)) return ["SKIPPED"];
   const flags: Flag[] = [];
   const num = hasNumber(test) ? numericFlag(test, result?.numericValue, gender) : null;
   const qual = hasQualitative(test) ? (result?.qualitative ?? null) : null;
@@ -71,6 +89,7 @@ export function flagsOf(test: LabTestLike, result: LabResultLike | undefined, ge
 /** Đã có đủ kết quả: có chỉ số (nếu cần) và đã chọn Âm/Dương (nếu cần). */
 export function isComplete(test: LabTestLike, result: LabResultLike | undefined) {
   if (!result) return false;
+  if (isSkipped(result)) return true;
   if (hasNumber(test) && result.numericValue == null) return false;
   if (hasQualitative(test) && (result.qualitative == null || result.qualitative === "PENDING")) return false;
   return true;
@@ -127,6 +146,7 @@ export const FLAG_LABEL: Record<Flag, string> = {
   NEGATIVE: "Âm tính",
   PENDING: "Chờ kết quả",
   MISSING: "Chưa có",
+  SKIPPED: "Bỏ qua",
 };
 
 export const FLAG_VARIANT: Record<Flag, "success" | "warning" | "destructive" | "secondary"> = {
@@ -137,6 +157,7 @@ export const FLAG_VARIANT: Record<Flag, "success" | "warning" | "destructive" | 
   POSITIVE: "destructive",
   PENDING: "secondary",
   MISSING: "secondary",
+  SKIPPED: "secondary",
 };
 
 export function formatNumber(n: number | null | undefined) {

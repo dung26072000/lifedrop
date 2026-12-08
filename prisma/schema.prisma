@@ -34,6 +34,8 @@ enum ScreeningResult {
   PENDING
   NEGATIVE
   POSITIVE
+  // Đã hiến trong 12 tháng: bỏ qua xét nghiệm này (chỉ cho xét nghiệm có allowRecentDonor)
+  RECENT_DONOR
 }
 
 enum LabGroup {
@@ -206,8 +208,10 @@ model Donation {
   labResults    DonationLabResult[]
   questionnaire DonorQuestionnaire?
 
-  // Bước nhập đã hoàn thành gần nhất (2 = thông tin hiến … 5 = kết luận)
+  // Bước nhập đã hoàn thành gần nhất (2 = thông tin hiến … 6 = kết luận)
   currentStep Int @default(2)
+  // Lần lưu bước 6 gần nhất: mốc tính 2 tiếng tự động duyệt
+  concludedAt DateTime?
 
   // Kết luận
   eligible   Boolean?
@@ -221,6 +225,8 @@ model Donation {
 
   status        DonationStatus @default(DRAFT)
   publishedAt   DateTime?
+  // Được duyệt tự động (publishedById = null)
+  autoPublished Boolean        @default(false)
   publishedById String?
   publishedBy   StaffUser?     @relation("DonationPublishedBy", fields: [publishedById], references: [id])
 
@@ -282,6 +288,10 @@ model LabTest {
   refHighFemale Float?
   sortOrder     Int           @default(0)
   active        Boolean       @default(true)
+  // Hiện cột Phương pháp (Miễn dịch tự động / NAT) khi nhập kết quả
+  hasMethod        Boolean    @default(false)
+  // Cho chọn "Đã hiến trong 12 tháng" (bỏ qua xét nghiệm)
+  allowRecentDonor Boolean    @default(false)
   createdAt     DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
 
@@ -296,6 +306,9 @@ model DonationLabResult {
   labTest      LabTest          @relation(fields: [labTestId], references: [id])
   numericValue Float?
   qualitative  ScreeningResult?
+  // Phương pháp xét nghiệm (chọn 1 hoặc cả 2)
+  methodImmuno Boolean          @default(false)
+  methodNat    Boolean          @default(false)
   note         String?
   updatedAt    DateTime         @updatedAt
 

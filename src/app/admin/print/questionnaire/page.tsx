@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/dates";
 import { RH_LABEL, SCREENING_LABEL } from "@/lib/labels";
-import { formatNumber } from "@/lib/labs";
+import { formatNumber, methodLabel } from "@/lib/labs";
 import { COMMITMENT, FORM_CODE, FORM_HEADER, SECTIONS, type QuestionnaireData, readQuestionnaire } from "@/lib/questionnaire";
 import { requireStaff } from "@/lib/session";
 import { PrintButton } from "./print-button";
@@ -60,7 +60,7 @@ export default async function PrintQuestionnaire({
       include: {
         donor: true,
         questionnaire: true,
-        labResults: { include: { labTest: { select: { code: true, unit: true } } } },
+        labResults: { include: { labTest: { select: { code: true, unit: true, hasMethod: true } } } },
         examiner: { select: { name: true } },
         collector: { select: { name: true } },
         hbTester: { select: { name: true } },
@@ -76,6 +76,7 @@ export default async function PrintQuestionnaire({
       labs[r.labTest.code] = [
         r.numericValue != null ? `${formatNumber(r.numericValue)}${r.labTest.unit ? ` ${r.labTest.unit}` : ""}` : null,
         r.qualitative && r.qualitative !== "PENDING" ? SCREENING_LABEL[r.qualitative] : null,
+        r.labTest.hasMethod && methodLabel(r) ? `PP: ${methodLabel(r)}` : null,
       ]
         .filter(Boolean)
         .join(", ");

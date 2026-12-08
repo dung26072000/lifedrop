@@ -27,14 +27,28 @@ Chia 6 bước. Mỗi bước bấm **Lưu và tiếp tục** hoặc **Lưu và 
    - khám lâm sàng: cân nặng, mạch, huyết áp, nhiệt độ, tình trạng lâm sàng
    - kết luận: **Hiến máu được 350 ml / 250 ml**, hoặc **Ngừng hiến** (bắt buộc ghi lí do); người khám
    - xét nghiệm trước hiến (nhóm "Trước hiến": HST/Hb, PLT, HBV/HBsAg test nhanh); **Người XN (HST, PLT)**, **Người XN (HBV)**
+   - HBsAg test nhanh: chọn kết quả **Âm tính / Dương tính / Đã hiến trong 12 tháng**. "Đã hiến trong 12 tháng" = bỏ qua xét nghiệm này (tính là đã có kết quả, cờ "Bỏ qua", không cảnh báo)
    - lấy máu: lượng máu (ml), phản ứng, người lấy máu
 5. **Xét nghiệm** (xét nghiệm sau hiến máu): nhóm máu ABO, Rh(D) và các xét nghiệm sàng lọc (HBV, HCV, HIV, Giang mai, Sốt rét); **Người sao KQ xét nghiệm** (chọn từ danh sách); **Người nhập máy tính** tự ghi theo tài khoản lưu bước này. Mỗi xét nghiệm có thể có:
    - chỉ số (kèm đơn vị, khoảng tham chiếu; cờ Cao/Thấp tự tính theo giới tính);
    - kết luận Âm/Dương tính (nhân viên chọn tay);
+   - **phương pháp** (chỉ HBsAg, Anti-HCV, HIV): tích **Miễn dịch tự động** và/hoặc **NAT**, vẫn nhập một kết quả chung;
    - ghi chú.
 
    Ô trống nghĩa là chưa có kết quả. Có thể lưu khi mới nhập một phần và bổ sung sau.
 6. **Kết luận**: tóm tắt và cảnh báo (phiếu đăng ký có câu cần chú ý, thiếu kết quả, chỉ số bất thường, dương tính); chọn đủ/không đủ điều kiện, **bác sĩ kết luận** (bắt buộc, chọn từ danh sách), kết luận, ghi chú bác sĩ.
+
+## Duyệt (công bố) lượt hiến
+
+- **Duyệt tay** (chỉ ADMIN): nút "Duyệt và công bố" ở trang chi tiết lượt hiến.
+- **Duyệt hàng loạt** (chỉ ADMIN): tab "Chờ duyệt" của trang Lượt hiến, tích từng lượt hoặc "Chọn tất cả" rồi bấm "Duyệt N lượt đã chọn". Lượt chưa xong bước Kết luận không chọn được.
+- **Tự động duyệt**: 2 tiếng sau lần lưu bước 6 Kết luận gần nhất, lượt chờ duyệt được tự công bố nếu **tất cả** đều bình thường:
+  - đủ kết quả xét nghiệm, không có Cao/Thấp/Dương tính ("Đã hiến trong 12 tháng" tính là bình thường);
+  - kết luận khám "Hiến máu được 350/250 ml";
+  - bác sĩ kết luận "Đủ điều kiện";
+  - phiếu đăng ký không có câu trả lời "Có" (kể cả câu ① đã từng hiến máu).
+
+  Trang chi tiết lượt hiến ghi giờ sẽ tự duyệt, hoặc lí do không tự duyệt được. Lượt tự duyệt có nhãn "Duyệt tự động". Server kiểm tra mỗi 5 phút (`src/instrumentation.ts`) và mỗi lần mở trang Tổng quan / Lượt hiến. Thu hồi công bố thì lượt đó không tự duyệt lại cho tới khi lưu lại bước Kết luận.
 
 Lượt đang nhập dở hiện ở cột "Đang nhập dở" của trang Nhập lượt hiến và có nút "Nhập tiếp" ở trang chi tiết lượt hiến.
 
@@ -71,11 +85,11 @@ Ai nhập phần nào:
 Seed sẵn theo phiếu BM01:
 - **Trước hiến**: Hb (HST), PLT, HBsAg test nhanh (HBV)
 - **Sàng lọc sau hiến**:
-  - HIV Ag/Ab, HBsAg, Anti-HCV, Giang mai: chỉ số S/CO và Âm/Dương
+  - HIV Ag/Ab, HBsAg, Anti-HCV, Giang mai: chỉ số S/CO và Âm/Dương (HIV, HBsAg, Anti-HCV có cột phương pháp MDTĐ/NAT)
   - Sốt rét: chỉ Âm/Dương
 - Có sẵn nhưng **đã tắt** (không có trên phiếu, admin bật lại được): RBC, WBC, Hct, NAT, Kháng thể bất thường
 
-Admin thêm/sửa tên, nhóm, kiểu kết quả, đơn vị, khoảng tham chiếu (chung và riêng cho nữ), thứ tự, và bật/tắt từng xét nghiệm. Xét nghiệm tắt không hiện ở lượt hiến mới; lượt cũ vẫn giữ kết quả.
+Admin thêm/sửa tên, nhóm, kiểu kết quả, đơn vị, khoảng tham chiếu (chung và riêng cho nữ), thứ tự, bật/tắt từng xét nghiệm, và với xét nghiệm có Âm/Dương: "Có cột phương pháp (MDTĐ / NAT)", "Cho chọn Đã hiến trong 12 tháng". Xét nghiệm tắt không hiện ở lượt hiến mới; lượt cũ vẫn giữ kết quả.
 
 ## Nhóm máu hiếm (menu "Nhóm máu hiếm", `/admin/rare-blood`)
 
@@ -108,7 +122,7 @@ Admin thêm/sửa tên, nhóm, kiểu kết quả, đơn vị, khoảng tham chi
 | Thêm/sửa người hiến, nhập lượt hiến | ✓ | ✓ |
 | Sửa lượt hiến chờ duyệt | ✓ | ✓ |
 | Sửa lượt hiến đã công bố | | ✓ |
-| Duyệt/công bố, thu hồi, xoá lượt hiến | | ✓ |
+| Duyệt/công bố (từng lượt, hàng loạt), thu hồi, xoá lượt hiến | | ✓ |
 | Cấu hình xét nghiệm, loại hiến, bác sĩ, tài khoản | | ✓ |
 
 ## Quy tắc chính

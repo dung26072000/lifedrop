@@ -30,7 +30,7 @@ export default async function ClinicalStep({ params }: { params: Promise<{ id: s
   const preTests = testsForDonation(catalog, d.labResults).filter((t) => t.group === "PRE_DONATION");
   const labInitial: Record<string, LabRowInit> = {};
   for (const r of d.labResults) {
-    labInitial[r.labTestId] = { num: str(r.numericValue), qual: r.qualitative ?? "", note: r.note ?? "" };
+    labInitial[r.labTestId] = { num: str(r.numericValue), qual: r.qualitative ?? "", note: r.note ?? "", mi: r.methodImmuno ? "on" : "", nat: r.methodNat ? "on" : "" };
   }
 
   return (

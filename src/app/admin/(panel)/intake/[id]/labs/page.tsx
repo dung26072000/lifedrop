@@ -25,7 +25,7 @@ export default async function LabsStep({ params }: { params: Promise<{ id: strin
 
   const initial: Record<string, LabRowInit> = {};
   for (const r of d.labResults) {
-    initial[r.labTestId] = { num: r.numericValue == null ? "" : String(r.numericValue), qual: r.qualitative ?? "", note: r.note ?? "" };
+    initial[r.labTestId] = { num: r.numericValue == null ? "" : String(r.numericValue), qual: r.qualitative ?? "", note: r.note ?? "", mi: r.methodImmuno ? "on" : "", nat: r.methodNat ? "on" : "" };
   }
 
   return (

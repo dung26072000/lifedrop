@@ -40,7 +40,7 @@ export const passwordSchema = z.string().min(8, "Mật khẩu tối thiểu 8 k�
 
 const bloodGroup = z.preprocess(emptyToUndef, z.enum(["A", "B", "AB", "O"]).optional());
 const rh = z.preprocess(emptyToUndef, z.enum(["POSITIVE", "NEGATIVE"]).optional());
-const screening = z.enum(["PENDING", "NEGATIVE", "POSITIVE"]);
+const screening = z.enum(["PENDING", "NEGATIVE", "POSITIVE", "RECENT_DONOR"]);
 
 export const donorProfileSchema = z.object({
   fullName: z.string().trim().min(2, "Nhập họ tên").max(100),
@@ -200,6 +200,8 @@ export const labTestSchema = z
     refHighFemale: optRef,
     sortOrder: z.coerce.number({ invalid_type_error: "Phải là số" }).int().default(0),
     active: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
+    hasMethod: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
+    allowRecentDonor: z.preprocess((v) => v === "on" || v === "true", z.boolean()),
   })
   .refine((d) => !(d.refLow != null && d.refHigh != null && d.refLow > d.refHigh), {
     path: ["refHigh"],
