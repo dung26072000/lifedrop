@@ -18,7 +18,7 @@ export function DonorLoginForm() {
         <Input id="password" name="password" type="password" autoComplete="current-password" required />
       </Field>
       <div className="-mt-2 text-right">
-        <Link href="/forgot-password" className="text-sm text-primary hover:underline">
+        <Link href="/forgot-password" className="inline-block py-2 text-sm text-primary hover:underline">
           Quên mật khẩu?
         </Link>
       </div>

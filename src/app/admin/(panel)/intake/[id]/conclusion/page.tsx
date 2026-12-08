@@ -87,7 +87,7 @@ export default async function ConclusionStep({ params }: { params: Promise<{ id:
         )}
       </div>
 
-      <div className="mb-6 grid gap-5 lg:grid-cols-3">
+      <div className="mb-6 grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle>Tóm tắt</CardTitle>

@@ -103,7 +103,7 @@ export function LabResultsTable({
 }) {
   const byTest = new Map(results.map((r) => [r.labTestId, r]));
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       {LAB_GROUPS.map((g) => {
         const list = tests.filter((t) => t.group === g.key);
         if (list.length === 0) return null;
@@ -230,8 +230,8 @@ export function DonationDetail({
   const Icon = tone.icon;
 
   return (
-    <div className="grid gap-5">
-      <div className="grid gap-5 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Thông tin hiến</CardTitle>

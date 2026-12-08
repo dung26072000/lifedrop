@@ -12,6 +12,20 @@ export function Logo({ href = "/" }: { href?: string }) {
   );
 }
 
+/** Logo đầy đủ của bệnh viện (public/logo-bv.png, 640×357). */
+export function HospitalLogo({ className }: { className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/logo-bv.png"
+      alt="Bệnh viện Đa khoa Bắc Ninh số 1"
+      width={640}
+      height={357}
+      className={className ?? "h-auto w-52 max-w-full"}
+    />
+  );
+}
+
 export function AuthShell({
   title,
   description,
@@ -28,7 +42,8 @@ export function AuthShell({
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-[radial-gradient(ellipse_at_top,oklch(0.95_0.03_25),transparent_60%)] px-4 py-10">
       <div className={wide ? "w-full max-w-2xl" : "w-full max-w-sm"}>
-        <div className="mb-6 flex justify-center">
+        <div className="mb-6 flex flex-col items-center gap-3">
+          <HospitalLogo />
           <Logo />
         </div>
         <div className="rounded-xl border bg-card p-6 shadow-sm">

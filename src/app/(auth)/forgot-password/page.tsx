@@ -14,7 +14,7 @@ export default function ForgotPasswordPage() {
       title="Quên mật khẩu"
       description="Nhập số CCCD. Link đặt lại mật khẩu sẽ được gửi tới email bạn đã đăng ký."
       footer={
-        <Link href="/login" className="font-medium text-primary hover:underline">
+        <Link href="/login" className="inline-block py-2 font-medium text-primary hover:underline">
           Quay lại đăng nhập
         </Link>
       }

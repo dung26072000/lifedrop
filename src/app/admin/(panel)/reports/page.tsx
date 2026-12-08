@@ -129,7 +129,7 @@ export default async function ReportsPage({
         </CardContent>
       </Card>
 
-      <div className="mb-6 grid gap-6 lg:grid-cols-2">
+      <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Theo loại hiến</CardTitle>

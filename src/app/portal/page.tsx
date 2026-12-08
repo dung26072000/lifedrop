@@ -33,7 +33,7 @@ export default async function PortalHome() {
   return (
     <>
       <PageHeader title={`Xin chào, ${donor.fullName}`} description="Cảm ơn bạn đã chia sẻ giọt máu yêu thương." />
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
         <div className="md:col-span-2">
           <NextDonationCard date={nextDate} />
         </div>

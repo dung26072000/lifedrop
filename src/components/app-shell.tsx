@@ -39,7 +39,8 @@ export function AppShell({
           </div>
         </div>
         <div className={twoRows ? "border-t" : "border-t md:hidden"}>
-          <div className="mx-auto max-w-6xl overflow-x-auto px-2">
+          <div className="mx-auto max-w-6xl">
+            {/* Cuộn ngang trên điện thoại (khung cuộn nằm trong NavLinks) */}
             <NavLinks items={nav} mobile />
           </div>
         </div>

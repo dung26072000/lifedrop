@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { HeartPulse, ShieldCheck } from "lucide-react";
-import { Logo } from "@/components/auth-shell";
+import { HospitalLogo, Logo } from "@/components/auth-shell";
 import { buttonVariants } from "@/components/ui";
 
 export default function Home() {
@@ -13,6 +13,7 @@ export default function Home() {
         </Link>
       </header>
       <section className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-6 pb-20">
+        <HospitalLogo className="mb-8 h-auto w-56 max-w-full sm:w-64" />
         <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
           Theo dõi kết quả hiến máu và ngày được hiến tiếp theo
         </h1>

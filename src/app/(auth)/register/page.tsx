@@ -13,7 +13,7 @@ export default function RegisterPage() {
       footer={
         <>
           Đã có tài khoản?{" "}
-          <Link href="/login" className="font-medium text-primary hover:underline">
+          <Link href="/login" className="inline-block py-2 font-medium text-primary hover:underline">
             Đăng nhập
           </Link>
         </>

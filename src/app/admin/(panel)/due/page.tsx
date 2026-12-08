@@ -27,13 +27,13 @@ export default async function DuePage({ searchParams }: { searchParams: Promise<
         title="Đến hạn hiến lại"
         description="Danh sách người hiến đã qua (hoặc sắp tới) ngày được hiến lại. Chức năng gửi tin nhắn Zalo sẽ được bổ sung sau."
       />
-      <div className="mb-4 flex gap-1 rounded-lg bg-muted p-1 sm:w-fit">
+      <div className="mb-4 flex flex-wrap gap-1 rounded-lg bg-muted p-1 sm:w-fit">
         {RANGES.map((r) => (
           <Link
             key={r.days}
             href={`/admin/due?within=${r.days}`}
             className={cn(
-              "flex-1 rounded-md px-4 py-1.5 text-center text-sm whitespace-nowrap",
+              "min-w-fit flex-1 rounded-md px-4 py-1.5 text-center text-sm whitespace-nowrap",
               within === r.days ? "bg-card font-medium shadow-sm" : "text-muted-foreground hover:text-foreground",
             )}
           >

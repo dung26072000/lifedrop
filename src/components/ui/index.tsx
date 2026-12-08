@@ -91,7 +91,7 @@ export function Field({
 export function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("rounded-xl border bg-card text-card-foreground shadow-sm", className)}
+      className={cn("min-w-0 rounded-xl border bg-card text-card-foreground shadow-sm", className)}
       {...props}
     />
   );

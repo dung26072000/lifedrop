@@ -22,7 +22,7 @@ export default async function ProfilePage() {
   return (
     <>
       <PageHeader title="Hồ sơ của tôi" />
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="grid content-start gap-6">
           <Card>
             <CardHeader>

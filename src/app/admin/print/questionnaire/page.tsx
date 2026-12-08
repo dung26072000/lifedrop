@@ -167,7 +167,9 @@ function Barcode({ text }: { text: string }) {
 function Header({ donor }: { donor: Donor | null }) {
   return (
     <>
-      <div className="grid grid-cols-[1fr_62mm] items-start gap-4">
+      <div className="grid grid-cols-[auto_1fr_62mm] items-start gap-4">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-bv.png" alt="Logo bệnh viện" className="h-[14mm] w-auto" />
         <div className="text-center">
           <p className="text-[12.5px]">{FORM_HEADER.parent}</p>
           <p className="font-bold">{FORM_HEADER.unit}</p>

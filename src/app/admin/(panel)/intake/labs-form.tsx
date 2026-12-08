@@ -142,7 +142,7 @@ export function LabTable({
 }) {
   const withMethod = tests.some((t) => t.hasMethod);
   return (
-    <div className="overflow-x-auto rounded-lg border">
+    <div className="relative overflow-x-auto rounded-lg border">
       <table className={cn("w-full text-sm", withMethod ? "min-w-[960px]" : "min-w-[760px]")}>
         <thead className="border-b bg-muted/60 text-left text-muted-foreground">
           <tr>

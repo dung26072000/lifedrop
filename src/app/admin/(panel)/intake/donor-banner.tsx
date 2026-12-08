@@ -11,7 +11,7 @@ export function DonorBanner({ donor, extra }: { donor: Donor; extra?: React.Reac
     <div className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border bg-card px-5 py-3 text-sm shadow-sm">
       <div className="flex items-center gap-2">
         <UserRound className="size-4 text-primary" />
-        <Link href={`/admin/donors/${donor.id}`} className="font-semibold hover:underline">
+        <Link href={`/admin/donors/${donor.id}`} className="inline-block py-1.5 font-semibold hover:underline">
           {donor.fullName}
         </Link>
       </div>

@@ -18,7 +18,7 @@ export default async function LoginPage({
       footer={
         <>
           Chưa có tài khoản?{" "}
-          <Link href="/register" className="font-medium text-primary hover:underline">
+          <Link href="/register" className="inline-block py-2 font-medium text-primary hover:underline">
             Đăng ký
           </Link>
         </>
