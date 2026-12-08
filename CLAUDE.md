@@ -8,7 +8,10 @@ LifeDrop: web quản lý người hiến máu. Next.js 15 (App Router, React 19)
 
 - Làm việc trên nhánh **`test`**; bản test chạy `npm run dev` (3100) với CSDL **`lifedrop_test`** (`.env`).
 - Bản chính = Docker `lifedrop-web` (3200), CSDL `lifedrop`, image build từ nhánh **`main`** bằng `npm run deploy:prod`.
-- **Không** merge vào `main`, không chạy `deploy:prod` hay đụng CSDL `lifedrop` khi người dùng chưa bảo "lên bản chính". Quy trình đầy đủ: README mục "Bản test và bản chính".
+- **Mặc định mọi thay đổi chỉ làm ở bản test.** Chỉ build bản chính khi người dùng nói rõ (vd "lên bản chính", "build bản chính"). Người dùng không nói gì → cứ làm ở bản test.
+- Khi **không** được bảo: không merge vào `main`, không push `main`, không chạy `npm run deploy:prod` / `docker compose up --build web`, không ghi vào CSDL `lifedrop`.
+- **Làm xong mỗi việc ở bản test thì hỏi lại người dùng: "Có muốn đẩy lên bản chính không?"**; chỉ khi họ đồng ý mới merge `test` → `main`, push và `npm run deploy:prod`.
+- Quy trình đầy đủ: README mục "Bản test và bản chính".
 
 ## Lệnh
 
