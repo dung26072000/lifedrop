@@ -63,5 +63,5 @@ export async function submitMyQuestionnaire(_: FormState, formData: FormData): P
       : db.donorQuestionnaire.create({ data: { donorId: donor.id, source: "ONLINE", ...answers.data } }),
   ]);
   revalidatePath("/portal", "layout");
-  redirect("/portal/questionnaire?sent=1");
+  redirect("/portal?questionnaire=sent");
 }

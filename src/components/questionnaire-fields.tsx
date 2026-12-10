@@ -34,6 +34,7 @@ export function QuestionnaireFields({
               <div
                 key={q.key}
                 data-question={q.key}
+                data-invalid={err ? "" : undefined}
                 className={cn(
                   "group grid gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_auto] sm:items-start",
                   "has-[[data-alert]:checked]:border-warning has-[[data-alert]:checked]:bg-warning/10",

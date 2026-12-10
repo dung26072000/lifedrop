@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ClipboardCheck, ClipboardList, Droplet, HeartHandshake } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, PageHeader, buttonVariants } from "@/components/ui";
+import { Alert, Card, CardContent, CardHeader, CardTitle, PageHeader, buttonVariants } from "@/components/ui";
 import { NextDonationCard } from "@/components/donation-view";
 import { DonationList } from "@/components/donation-list";
 import { db } from "@/lib/db";
@@ -11,8 +11,13 @@ import { requireDonor } from "@/lib/session";
 
 export const metadata = { title: "Tổng quan" };
 
-export default async function PortalHome() {
+export default async function PortalHome({
+  searchParams,
+}: {
+  searchParams: Promise<{ questionnaire?: string }>;
+}) {
   const donor = await requireDonor();
+  const sp = await searchParams;
   const [nextDate, count, recent, catalog, pendingForm] = await Promise.all([
     getNextEligibleDate(donor.id, true),
     db.donation.count({ where: { donorId: donor.id, status: "PUBLISHED" } }),
@@ -33,6 +38,15 @@ export default async function PortalHome() {
   return (
     <>
       <PageHeader title={`Xin chào, ${donor.fullName}`} description="Cảm ơn bạn đã chia sẻ giọt máu yêu thương." />
+      {sp.questionnaire === "sent" && pendingForm && (
+        <Alert variant="success" className="mb-5" data-questionnaire-sent>
+          Đã gửi phiếu đăng ký hiến máu lúc {formatDateTime(pendingForm.updatedAt)}. Bạn có thể sửa phiếu ở mục{" "}
+          <Link href="/portal/questionnaire" className="font-medium underline">
+            Phiếu đăng ký hiến máu
+          </Link>{" "}
+          cho tới khi nhân viên tiếp nhận lúc bạn đến hiến máu.
+        </Alert>
+      )}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
         <div className="md:col-span-2">
           <NextDonationCard date={nextDate} />

@@ -1,7 +1,7 @@
 "use client";
 
 import type { Gender } from "@prisma/client";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { Alert, Card, CardContent, CardDescription, CardHeader, CardTitle, Field, Input } from "@/components/ui";
 import { QuestionnaireFields } from "@/components/questionnaire-fields";
 import { SubmitButton } from "@/components/submit-button";
@@ -22,8 +22,19 @@ export function MyQuestionnaireForm({
   const [state, action] = useActionState(submitMyQuestionnaire, {});
   const v = state.values ?? initial;
   const err = state.errors ?? {};
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Phiếu thiếu: đưa màn hình tới ô lỗi đầu tiên (thông báo đầu form có thể nằm ngoài màn hình).
+  useEffect(() => {
+    if (!state.errors) return;
+    const first = formRef.current?.querySelector<HTMLElement>("[data-invalid]");
+    if (!first) return;
+    first.scrollIntoView({ block: "center", behavior: "smooth" });
+    first.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea")?.focus({ preventScroll: true });
+  }, [state]);
+
   return (
-    <form key={formKey(state)} action={action} className="grid gap-6">
+    <form ref={formRef} key={formKey(state)} action={action} className="grid gap-6">
       {state.message && <Alert variant="error">{state.message}</Alert>}
 
       <Card>
@@ -70,7 +81,7 @@ export function MyQuestionnaireForm({
         </CardContent>
       </Card>
 
-      <Card className={cn(err.commit && "border-destructive")}>
+      <Card className={cn(err.commit && "border-destructive")} data-invalid={err.commit ? "" : undefined}>
         <CardContent className="grid gap-3 pt-5">
           <label className="flex cursor-pointer items-start gap-3 text-sm">
             <input
@@ -83,6 +94,7 @@ export function MyQuestionnaireForm({
             <span>{COMMITMENT}</span>
           </label>
           {err.commit && <p className="text-xs text-destructive">{err.commit}</p>}
+          {state.message && <Alert variant="error">{state.message}</Alert>}
           <div>
             <SubmitButton size="lg" pendingText="Đang gửi…">
               {editing ? "Lưu thay đổi" : "Gửi phiếu đăng ký"}

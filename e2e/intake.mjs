@@ -356,8 +356,8 @@ try {
   check("Chưa tích cam kết → không gửi được", true);
   await donor.check("#commit");
   await donor.click("button:has-text('Gửi phiếu đăng ký')");
-  await donor.waitForURL(/sent=1/);
-  check("Người hiến gửi phiếu online", true);
+  await donor.waitForURL(/questionnaire=sent/);
+  check("Người hiến gửi phiếu online → về Tổng quan có thông báo", await donor.locator("[data-questionnaire-sent]").isVisible());
   await shot(donor, "06-portal-questionnaire");
   await donor.goto(BASE + "/portal");
   check("Tổng quan: 'Đã điền phiếu đăng ký'", (await donor.locator("text=Đã điền phiếu đăng ký hiến máu").count()) > 0);

@@ -8,13 +8,8 @@ import { MyQuestionnaireForm } from "./form";
 
 export const metadata = { title: "Phiếu đăng ký hiến máu" };
 
-export default async function MyQuestionnairePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ sent?: string }>;
-}) {
+export default async function MyQuestionnairePage() {
   const donor = await requireDonor();
-  const sp = await searchParams;
   // Phiếu đang chờ: đã điền nhưng chưa được nhân viên gắn vào lượt hiến.
   const pending = await db.donorQuestionnaire.findFirst({
     where: { donorId: donor.id, donationId: null },
@@ -36,12 +31,7 @@ export default async function MyQuestionnairePage({
         title="Phiếu đăng ký hiến máu"
         description="Điền phiếu này trước mỗi lần đi hiến máu. Khi đến nơi hiến, nhân viên sẽ mở phiếu của bạn, không cần viết tay lại."
       />
-      {sp.sent && (
-        <Alert variant="success" className="mb-4">
-          Đã gửi phiếu đăng ký. Bạn có thể sửa phiếu cho tới khi nhân viên tiếp nhận lúc bạn đến hiến máu.
-        </Alert>
-      )}
-      {pending && !sp.sent && (
+      {pending && (
         <Alert className="mb-4">
           Bạn đã điền phiếu lúc {formatDateTime(pending.updatedAt)}, đang chờ đi hiến. Sửa bên dưới nếu có thay đổi.
         </Alert>
