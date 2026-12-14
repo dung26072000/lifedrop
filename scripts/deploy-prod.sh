@@ -14,4 +14,4 @@ fi
 echo ">> Build bản chính từ main @ $(git log -1 --format='%h %s' main)"
 git archive --format=tar main | docker build -t lifedrop-web:prod -
 docker compose up -d web
-echo ">> Xong: http://10.4.9.62:3200 (xem log: docker logs -f lifedrop-web)"
+echo ">> Xong: https://lifedrop.bvdkbacninhso1.vn (nội bộ http://10.4.9.62:3200) (xem log: docker logs -f lifedrop-web)"

@@ -20,7 +20,7 @@ npm run dev                   # http://localhost:3100
 
 | | Bản test | Bản chính |
 |---|---|---|
-| Địa chỉ | http://localhost:3100 (chỉ máy này) | http://10.4.9.62:3200 |
+| Địa chỉ | http://localhost:3100 (chỉ máy này) | https://lifedrop.bvdkbacninhso1.vn (nội bộ: http://10.4.9.62:3200) |
 | Code | nhánh `test` (thư mục đang sửa), `npm run dev` | nhánh `main`, Docker `lifedrop-web` |
 | CSDL | `lifedrop_test` (`.env`) | `lifedrop` |
 
@@ -48,9 +48,9 @@ docker logs -f lifedrop-web        # xem log (link quên mật khẩu in ở đ�
 docker compose restart web         # khởi động lại
 ```
 
-Khi chạy, container tự áp migration còn thiếu. Có tên miền thì sửa `APP_URL` trong `.env.docker` rồi `docker compose up -d web`.
+Khi chạy, container tự áp migration còn thiếu. Tên miền công khai: `APP_URL="https://lifedrop.bvdkbacninhso1.vn"` trong `.env.docker` (đổi thì chạy lại `docker compose up -d web`).
 
-Đưa ra Internet (IT làm): trỏ tên miền / reverse proxy (nên HTTPS) tới `http://<IP máy chủ>:3200`, chuyển tiếp header `Host`, `X-Forwarded-Proto`, `X-Forwarded-Host`.
+Đưa ra Internet (IT làm): reverse proxy HTTPS `lifedrop.bvdkbacninhso1.vn` → `http://10.4.9.62:3200`, chuyển tiếp header `Host`, `X-Forwarded-Proto: https`, `X-Forwarded-Host`.
 
 ## Nhập lượt hiến (menu "Nhập lượt hiến", `/admin/intake`)
 
